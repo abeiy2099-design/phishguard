@@ -72,4 +72,7 @@ def test_only_the_expected_routes_are_public():
         "POST /api/auth/login",
         "POST /api/auth/logout",
         "POST /api/auth/register",
+        "GET /api/demo/analyses",
+        "GET /api/demo/analyses/{sample_id}",
+        "POST /api/check",
     }

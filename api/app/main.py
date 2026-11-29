@@ -14,6 +14,7 @@ from app.db import get_db
 from app.gmail import router as gmail_router
 from app.logs import setup_logging
 from app.middleware import csrf_and_headers
+from app.public import router as public_router
 from app.queue import open_pool
 
 settings = get_settings()
@@ -43,6 +44,7 @@ app.include_router(admin_router)
 app.include_router(analyses_router)
 app.include_router(account_router)
 app.include_router(gmail_router)
+app.include_router(public_router)
 
 
 @app.exception_handler(Exception)

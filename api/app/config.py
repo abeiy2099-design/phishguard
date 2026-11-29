@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     claude_timeout: float = 90.0
     # Claude calls per user per UTC day; cached and demo verdicts don't count
     claude_daily_limit: int = 50
+    # Claude calls per UTC day for the public check page, shared by all visitors
+    public_ai_daily_limit: int = 30
     # optional reputation feed (https://auth.abuse.ch/); ignored in demo mode
     urlhaus_auth_key: str = ""
     # encrypts TOTP secrets at rest; must be set to a long random value outside development

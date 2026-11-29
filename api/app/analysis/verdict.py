@@ -179,8 +179,12 @@ async def ai_verdict(
     user_id: str,
     redis: Redis | None,
     client: Any = None,
+    cache: bool = True,
 ) -> dict:
-    """Return the `ai` section of an analysis. Never raises for API problems; status says what happened."""
+    """Return the `ai` section of an analysis. Never raises for API problems; status says what happened.
+
+    `cache=False` (public checks) neither reads nor writes the per-message verdict cache.
+    """
     if settings.demo_mode:
         recorded = json.loads(RECORDED.read_text(encoding="utf-8")).get(p.message_id)
         if not recorded:
@@ -193,7 +197,7 @@ async def ai_verdict(
 
     cache_key = f"ai:verdict:{PROMPT_VERSION}:{settings.claude_model}:{message_hash}"
     if redis is not None:
-        cached = await redis.get(cache_key)
+        cached = cache and await redis.get(cache_key)
         if cached:
             return {**json.loads(cached), "status": "cached"}
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -205,7 +209,7 @@ async def ai_verdict(
             return {"status": "skipped", "reason": "daily_limit"}
 
     ai = await _call_claude(client or _client(settings), settings, p, result)
-    if ai["status"] == "ok" and redis is not None:
+    if ai["status"] == "ok" and redis is not None and cache:
         await redis.set(cache_key, json.dumps(ai), ex=CACHE_TTL)
     return ai
 

@@ -7,6 +7,7 @@ x-app-env: &app-env
   CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
   CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
   CLAUDE_DAILY_LIMIT: ${CLAUDE_DAILY_LIMIT:-50}
+  PUBLIC_AI_DAILY_LIMIT: ${PUBLIC_AI_DAILY_LIMIT:-30}
   URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
   # the app refuses to start with this default unless ENV is development
   SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-key-change-me}
