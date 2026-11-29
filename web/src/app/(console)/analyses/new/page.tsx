@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
+import { NewAnalysis } from "./new-analysis";
 
 export const metadata: Metadata = { title: "New analysis" };
 
@@ -8,9 +9,9 @@ export default function NewAnalysisPage() {
     <>
       <PageHeader
         title="New analysis"
-        description="Paste the raw source of an email or upload an .eml file. Nothing in the email is opened, rendered or run."
+        description="Give PhishGuard the raw source of a suspicious email. Nothing in it is opened, rendered or run, and its links are never visited."
       />
-      <p className="text-sm text-muted-foreground">Email submission is being built and isn&apos;t available yet.</p>
+      <NewAnalysis />
     </>
   );
 }

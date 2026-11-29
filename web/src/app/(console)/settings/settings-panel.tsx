@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { ShieldCheck, ShieldOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Download, ShieldCheck, ShieldOff } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { Field, FormError } from "@/components/field";
 import { useSession } from "@/components/session";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import type { GmailStatus } from "@/lib/types";
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -185,6 +187,129 @@ function Invites() {
   );
 }
 
+const GMAIL_RESULT: Record<string, { ok: boolean; text: string }> = {
+  connected: { ok: true, text: "Gmail is connected." },
+  cancelled: { ok: false, text: "Gmail wasn't connected because access wasn't granted." },
+  expired: { ok: false, text: "That Gmail sign-in link expired. Try connecting again." },
+  error: { ok: false, text: "Gmail couldn't be connected. Try again." },
+};
+
+function GmailSection() {
+  const [status, setStatus] = useState<GmailStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const result = GMAIL_RESULT[useSearchParams().get("gmail") ?? ""];
+
+  useEffect(() => {
+    api<GmailStatus>("/gmail/status").then(setStatus).catch((err) => setError(errorText(err)));
+  }, []);
+
+  if (!status) return error ? <FormError message={error} /> : <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!status.configured) {
+    return <p className="text-sm text-muted-foreground">Gmail import isn&apos;t set up on this server. An admin can add a Google OAuth client to turn it on.</p>;
+  }
+  return (
+    <div className="grid gap-4">
+      {result && (
+        <p role="status" className={result.ok ? "text-sm text-verdict-safe" : "text-sm text-verdict-suspicious"}>
+          {result.text}
+        </p>
+      )}
+      <FormError message={error} />
+      {status.connected ? (
+        <>
+          <p className="text-sm">Connected as <span className="font-mono">{status.email}</span>. PhishGuard can read messages only when you pick one to analyze.</p>
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-11 justify-self-start"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await api("/gmail/disconnect", { method: "POST" });
+                setStatus({ ...status, connected: false, email: null });
+              } catch (err) {
+                setError(errorText(err));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Disconnect Gmail
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">Pick suspicious messages straight from your inbox. PhishGuard asks Google for read-only access and opens a message only when you choose it.</p>
+          <Button
+            size="lg"
+            className="h-11 justify-self-start"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const { url } = await api<{ url: string }>("/gmail/connect", { method: "POST" });
+                window.location.assign(url);
+              } catch (err) {
+                setError(errorText(err));
+                setBusy(false);
+              }
+            }}
+          >
+            Connect Gmail
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function YourData() {
+  const { signOut } = useSession();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <p className="text-sm">Download everything PhishGuard holds about you as a JSON file: your account, every analysis with its stored email, and invites you sent.</p>
+        <a href="/api/account/export" download className={buttonVariants({ variant: "outline", size: "lg", className: "h-11 justify-self-start" })}>
+          <Download aria-hidden /> Download my data
+        </a>
+      </div>
+      <form
+        className="grid gap-4 rounded-md border border-destructive/40 p-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            await api("/account/delete", { json: { password, confirm } });
+            await signOut();
+          } catch (err) {
+            setError(errorText(err));
+            setBusy(false);
+          }
+        }}
+      >
+        <div>
+          <h3 className="text-sm font-medium">Delete account</h3>
+          <p className="mt-1 text-sm text-muted-foreground">This deletes your account, every analysis and stored email, and your Gmail connection right away. It can&apos;t be undone.</p>
+        </div>
+        <FormError message={error} />
+        <Field label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field label='Type DELETE to confirm' autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <Button type="submit" variant="destructive" size="lg" className="h-11 justify-self-start" disabled={busy || !password || confirm !== "DELETE"}>
+          {busy ? "Deleting…" : "Delete my account"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
 export function SettingsPanel() {
   const { user } = useSession();
   if (!user) return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -206,6 +331,12 @@ export function SettingsPanel() {
           <Invites />
         </Section>
       )}
+      <Section title="Gmail" description="Optional. Import messages from your inbox instead of pasting them.">
+        <GmailSection />
+      </Section>
+      <Section title="Your data" description="Analyses are deleted automatically 90 days after you submit them.">
+        <YourData />
+      </Section>
     </div>
   );
 }
