@@ -17,16 +17,25 @@ Current state of the build. Plan: [docs/PLAN.md](docs/PLAN.md).
   verdicts, new `lang.ai_instructions` rule and injection fixture. 116 API tests (fake client).
   Real-model eval (`scripts/eval_verdicts.py --spend`, run once on 2026-11-29, $0.06): 6/7. The parcel fixture
   came back `phishing` instead of the expected `suspicious`.
-- **Next: Phase 5 (analyst console, Gmail, data rights, legal pages).**
+- **Phase 5 (console, Gmail, data rights, legal): done** (2026-11-29). Console list/new/detail/settings (checked at
+  375 and 1280 px), Gmail read-only import (OAuth + PKCE, mocked tests), data export, account deletion, per-analysis
+  delete, nightly retention purge, Privacy/Terms/Refund/Cookie pages adapted from the master legal set, footer links
+  and company line, consent line under sign-up, no cookie banner (essential cookies only). 133 API tests.
+- **Next: Phase 6 (hardening, docs, release candidate).**
 
 Known follow-ups:
+- Legal pages: lawyer review of the master set is still pending; they're a template, not legal advice.
+- Gmail's gmail.readonly scope is "restricted": public use needs Google app verification. Until then only test users
+  added on the OAuth consent screen can connect.
+- Operator details for the footer and legal pages live in web/src/lib/operator.ts (Docker build doesn't pass
+  NEXT_PUBLIC_OPERATOR_* through).
+- The admin can't delete their account while other accounts exist (no admin hand-over feature yet).
 - ANTHROPIC_API_KEY is passed through from the host's user environment by Docker Compose; DEMO_MODE=true keeps it unused.
 - The system prompt is shorter than the minimum cacheable prefix, so the cache_control on it likely has no effect yet;
   check `usage.cache_read_input_tokens` once real traffic runs.
 - Decide whether the parcel fixture should expect `phishing` (Claude's call) or stay `suspicious`.
 - The web "New analysis" page is still a placeholder; the submit form and result views are Phase 5.
 - `org_domain()` approximates registrable domains without the public suffix list; fine for scoring only.
-- Live mode sends sender/link domains to rdap.org and DNS, and link hosts to abuse.ch when a key is set; say so in the privacy policy (Phase 5).
 - Web CSP allows 'unsafe-inline' scripts (Next bootstrap scripts); move to nonces in Phase 6.
 - HSTS is left to the TLS reverse proxy (Caddy) in the deploy guide; set TRUSTED_PROXY_HOPS=1 there.
 - Expired session rows are only pruned per user at login; add a cleanup job with retention (Phase 5).

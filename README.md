@@ -20,6 +20,20 @@ docker compose up --build
 
 With `DEMO_MODE=true` (the default) nothing calls the internet or Claude, so no API keys are needed.
 
+## Gmail import (optional)
+
+1. In Google Cloud, create an OAuth client of type "Web application".
+2. Add `{PUBLIC_BASE_URL}/api/gmail/callback` (for example `http://127.0.0.1:3000/api/gmail/callback`) as an authorized redirect URI.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_BASE_URL` in `.env`, then restart.
+
+PhishGuard asks only for `gmail.readonly` and reads a full message only when the user picks it. Google treats that
+scope as restricted: until the app passes Google's verification, only test users added on the consent screen can connect.
+
+## Running your own copy
+
+The footer and legal pages name the operator. Change the defaults in `web/src/lib/operator.ts` to your own details,
+and have the policies in `web/src/content/legal.ts` reviewed for your situation. They're a template, not legal advice.
+
 ## Tests
 
 With the stack running:

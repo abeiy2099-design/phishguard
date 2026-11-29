@@ -75,6 +75,11 @@ export function RegisterForm() {
         <Button type="submit" size="lg" className="h-11" disabled={busy}>
           {busy ? "Creating account…" : "Create account"}
         </Button>
+        <p className="text-xs text-muted-foreground">
+          By creating an account you agree to the{" "}
+          <Link href="/legal/terms" className="text-primary underline underline-offset-4">Terms of Service</Link> and{" "}
+          <Link href="/legal/privacy" className="text-primary underline underline-offset-4">Privacy Policy</Link>.
+        </p>
       </form>
     </AuthCard>
   );

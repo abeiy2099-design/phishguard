@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FilePlus2, Inbox, LogOut, Settings, ShieldHalf } from "lucide-react";
 import { ApiStatus } from "@/components/api-status";
+import { SiteFooter } from "@/components/site-footer";
 import { useSession } from "@/components/session";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 px-4 py-6 md:px-8">{children}</main>
+      <div className="flex min-w-0 flex-col px-4 md:min-h-dvh md:px-8">
+        <main className="flex-1 py-6">{children}</main>
+        <SiteFooter className="mt-10" />
+      </div>
     </div>
   );
 }

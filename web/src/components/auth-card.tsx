@@ -1,8 +1,10 @@
 import { ShieldHalf } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 
 export function AuthCard({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-10">
+    <div className="flex min-h-dvh flex-col items-center px-4">
+    <main className="grid w-full flex-1 place-items-center py-10">
       <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6">
         <div className="mb-5">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
@@ -15,5 +17,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
         {children}
       </div>
     </main>
+    <SiteFooter className="w-full max-w-sm" />
+    </div>
   );
 }
