@@ -2,7 +2,7 @@
 from dataclasses import asdict
 
 from app.analysis import feeds as feeds_mod
-from app.analysis import live, verdict
+from app.analysis import checklist, live, verdict
 from app.analysis.parse import parse_message
 from app.analysis.signals import SEVERITY_ORDER, Signal, static_signals
 from app.config import Settings
@@ -43,7 +43,8 @@ async def analyze(raw: bytes, settings: Settings, feeds: list[feeds_mod.Feed] | 
         "attachments": [asdict(a) for a in p.attachments],
         "live": facts,
     }
+    result["checks"] = checklist.build(p, result["signals"], facts)
     if ai is not None:
         result["ai"] = await verdict.ai_verdict(p, result, settings, **ai)
-        result["final"] = verdict.combine(level, result["ai"])
+        result["final"] = verdict.combine(level, result["ai"], result["signals"])
     return result

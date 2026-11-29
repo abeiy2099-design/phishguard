@@ -216,19 +216,26 @@ async def ai_verdict(
 
 # ---------- combining rules and AI ----------
 
-RULE_VERDICT = {"high": "phishing", "medium": "suspicious", "low": "safe"}
+def rules_verdict(level: str, signals: list[dict]) -> str:
+    """"safe" only when the score is low AND no medium or high warning fired (any SPF/DKIM/DMARC failure is one)."""
+    if level == "high":
+        return "phishing"
+    if level == "medium" or any(s["severity"] in ("high", "medium") for s in signals):
+        return "suspicious"
+    return "safe"
 
 
-def combine(level: str, ai: dict) -> dict:
+def combine(level: str, ai: dict, signals: list[dict]) -> dict:
+    rules = rules_verdict(level, signals)
     verdict = ai.get("verdict")
     if verdict is None:
-        return {"verdict": RULE_VERDICT[level], "source": "rules", "disagreement": False}
-    if level == "high" and verdict == "safe":
+        return {"verdict": rules, "source": "rules", "disagreement": False}
+    if verdict == "safe" and rules != "safe":
         return {
             "verdict": "suspicious",
             "source": "ai+rules",
             "disagreement": True,
-            "note": "Claude said safe but the rule checks scored this high risk, so it is held at suspicious.",
+            "note": "Claude said safe, but the rule checks found warning signs, so it is held at suspicious.",
         }
-    disagreement = (level == "high" and verdict != "phishing") or (level == "low" and verdict == "phishing")
+    disagreement = (level == "high" and verdict != "phishing") or (rules == "safe" and verdict == "phishing")
     return {"verdict": verdict, "source": "ai", "disagreement": disagreement}

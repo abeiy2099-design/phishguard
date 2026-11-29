@@ -101,3 +101,23 @@ def test_public_ai_checks_share_one_daily_cap_and_skip_the_cache(client, monkeyp
     # identical message, yet no "cached" reuse; the third visitor is over the shared cap
     assert statuses == [("ok", None), ("ok", None), ("skipped", "daily_limit")]
     assert len(msgs.calls) == 2
+
+
+HEADERS_ONLY_SOFTFAIL = """Received: from relay.bad.example (relay.bad.example [192.0.2.44]) by mx.recipient.example; Mon, 02 Nov 2026 10:00:00 +0000
+Authentication-Results: mx.recipient.example; spf=softfail smtp.mailfrom=bank-alerts.example; dkim=none; dmarc=none
+From: "Account Team" <alerts@bank-alerts.example>
+To: me@recipient.example
+Subject: Your statement is ready
+Date: Mon, 02 Nov 2026 10:00:00 +0000
+Message-ID: <1@bank-alerts.example>
+"""
+
+
+def test_headers_only_with_failed_spf_is_never_safe(client):
+    """The reported miss: a pasted header with a failed check came back "safe" while other analyzers said suspicious."""
+    _client_ip(client, "203.0.113.20")
+    body = client.post("/api/check", json={"raw": HEADERS_ONLY_SOFTFAIL}).json()
+    assert body["verdict"] == "suspicious"
+    rows = {r["id"]: r["status"] for r in body["result"]["checks"]}
+    assert rows["auth.spf"] == "fail" and rows["content"] == "none"
+    assert "header.headers_only" in {s["id"] for s in body["result"]["signals"]}

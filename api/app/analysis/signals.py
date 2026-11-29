@@ -1,9 +1,11 @@
 """Rule checks. Each check is a pure function: ParsedEmail -> list[Signal]."""
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 from app.analysis import data
-from app.analysis.parse import Link, ParsedEmail
+from app.analysis.parse import Link, ParsedEmail, domain_of
 
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
@@ -65,18 +67,78 @@ EMAIL_IN_TEXT = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 
 # ---------- checks ----------
 
+AUTH_FAIL = {"dmarc": ("fail",), "spf": ("fail", "softfail"), "dkim": ("fail",)}
+RECEIVED_SPF_RE = re.compile(r"^\s*(pass|fail|softfail|neutral|none|temperror|permerror)\b", re.IGNORECASE)
+
+
+def auth_status(p: ParsedEmail) -> dict[str, tuple[str, str]]:
+    """SPF, DKIM and DMARC results as {mechanism: (result, where it came from)}; missing mechanisms are left out.
+
+    The topmost Authentication-Results wins (our own receiving server wrote it). Received-SPF and
+    ARC-Authentication-Results only fill gaps, so a forged lower header can't override a real result.
+    """
+    out: dict[str, tuple[str, str]] = {}
+    for source, header in (("Authentication-Results", p.auth_results), ("ARC-Authentication-Results", p.arc_auth_results)):
+        for mech in AUTH_FAIL:
+            m = re.search(rf"\b{mech}=(\w+)", header.lower())
+            if m and mech not in out:
+                out[mech] = (m.group(1), source)
+    if "spf" not in out and (m := RECEIVED_SPF_RE.match(p.received_spf)):
+        out["spf"] = (m.group(1).lower(), "Received-SPF")
+    return out
+
+
 def check_authentication(p: ParsedEmail) -> list[Signal]:
-    ar = p.auth_results.lower()
-    if not ar:
+    status = auth_status(p)
+    if not status:
         return [Signal("auth.missing", "No authentication results", "low", 5,
-                       "The message has no Authentication-Results header, so SPF, DKIM and DMARC can't be confirmed.")]
+                       "The message carries no SPF, DKIM or DMARC results, so the sender can't be confirmed.")]
     out = []
-    for mech, bad, points, sev in (("dmarc", ("fail",), 25, "high"), ("spf", ("fail", "softfail"), 15, "medium"),
-                                   ("dkim", ("fail",), 10, "medium")):
-        m = re.search(rf"\b{mech}=(\w+)", ar)
-        if m and m.group(1) in bad:
-            out.append(Signal(f"auth.{mech}_fail", f"{mech.upper()} {m.group(1)}", sev, points,
-                              f"The receiving server reported {mech.upper()}={m.group(1)} for this sender.", [m.group(0)]))
+    for mech, points, sev in (("dmarc", 25, "high"), ("spf", 15, "medium"), ("dkim", 10, "medium")):
+        result, source = status.get(mech, ("", ""))
+        if result in AUTH_FAIL[mech]:
+            out.append(Signal(f"auth.{mech}_fail", f"{mech.upper()} {result}", sev, points,
+                              f"The receiving server reported {mech.upper()}={result} for this sender.", [f"{source}: {mech}={result}"]))
+    if not out and not any(result == "pass" for result, _ in status.values()):
+        out.append(Signal("auth.unverified", "Nothing verifies the sender", "medium", 15,
+                          "No SPF, DKIM or DMARC check passed, so anyone could have sent this in the sender's name.",
+                          [f"{m}={r}" for m, (r, _) in status.items()]))
+    frm = org_domain(p.from_domain)
+    signed = set(p.dkim_domains) | set(re.findall(r"header\.d=([a-z0-9.-]+)", p.auth_results.lower()))
+    if (status.get("dkim", ("",))[0] == "pass" and status.get("dmarc", ("",))[0] != "pass" and frm and signed
+            and all(org_domain(d) != frm for d in signed)):
+        out.append(Signal("auth.dkim_unaligned", "Signed by a different domain", "low", 5,
+                          "The DKIM signature belongs to another domain than the From address, so it doesn't vouch for the sender.",
+                          [f"From: {p.from_domain}", *(f"DKIM d={d}" for d in sorted(signed))]))
+    return out
+
+
+def check_headers(p: ParsedEmail) -> list[Signal]:
+    out = []
+    missing = [h for h, v in (("Message-ID", p.message_id), ("Date", p.date)) if not v]
+    if missing:
+        out.append(Signal("header.missing", "Standard headers missing", "low", 5,
+                          "Real mail servers add these headers; bulk spam tools often leave them out.", missing))
+    try:
+        sent = parsedate_to_datetime(p.date) if p.date else None
+    except (TypeError, ValueError):
+        sent = None
+    if sent and sent.tzinfo and sent - datetime.now(timezone.utc) > timedelta(days=1):
+        out.append(Signal("header.future_date", "Dated in the future", "medium", 10,
+                          "The Date header is more than a day ahead, a sign of a forged or badly made message.", [p.date]))
+    if p.x_mailer and data.BULK_MAILERS.search(p.x_mailer):
+        out.append(Signal("header.bulk_mailer", "Sent with a bulk-mailing script", "medium", 15,
+                          "The message was sent with a mass-mailing or scripting tool that phishing kits commonly use.",
+                          [p.x_mailer[:120]]))
+    mid = domain_of(p.message_id.strip("<>"))
+    frm = org_domain(p.from_domain)
+    if mid and frm and org_domain(mid) not in {frm, org_domain(p.return_path_domain)} and org_domain(mid) not in data.MAIL_PLATFORMS:
+        out.append(Signal("header.message_id_domain", "Message-ID from another domain", "low", 5,
+                          "The Message-ID was created by a server that isn't the sender's. Mail services do this, so it counts little on its own.",
+                          [f"From: {p.from_domain}", f"Message-ID: {p.message_id[:120]}"]))
+    if not p.has_body:
+        out.append(Signal("header.headers_only", "Only headers were provided", "info", 0,
+                          "There was no body, links or attachments to check. Paste the full message for a complete analysis."))
     return out
 
 
@@ -249,7 +311,7 @@ def check_attachments(p: ParsedEmail) -> list[Signal]:
 
 
 STATIC_CHECKS = (
-    check_authentication, check_sender, check_domains, check_urls, check_language, check_ai_instructions, check_attachments,
+    check_authentication, check_headers, check_sender, check_domains, check_urls, check_language, check_ai_instructions, check_attachments,
 )
 
 

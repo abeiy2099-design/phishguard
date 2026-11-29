@@ -34,6 +34,64 @@ def test_auth_pass_and_missing():
     assert ids(s.check_authentication(mk({"Authentication-Results": None}))) == {"auth.missing"}
 
 
+def test_received_spf_and_arc_fill_gaps():
+    p = mk({"Authentication-Results": None, "Received-SPF": "softfail (domain of good.example does not designate 203.0.113.9)"})
+    assert ids(s.check_authentication(p)) == {"auth.spf_fail"}
+    p = mk({"Authentication-Results": None, "ARC-Authentication-Results": "i=1; mx; dmarc=fail header.from=good.example"})
+    assert ids(s.check_authentication(p)) == {"auth.dmarc_fail"}
+
+
+def test_topmost_authentication_results_beats_forged_fallbacks():
+    # a sender can write Received-SPF/ARC headers themselves; they must not hide the real result
+    p = mk({"Authentication-Results": "mx; spf=fail; dkim=none; dmarc=fail", "Received-SPF": "pass"})
+    assert {"auth.spf_fail", "auth.dmarc_fail"} <= ids(s.check_authentication(p))
+
+
+def test_nothing_verifies_the_sender():
+    p = mk({"Authentication-Results": "mx; spf=none; dkim=none; dmarc=none"})
+    assert ids(s.check_authentication(p)) == {"auth.unverified"}
+
+
+def test_dkim_signed_by_another_domain():
+    p = mk({"Authentication-Results": "mx; spf=pass; dkim=pass header.d=mailer.example; dmarc=none",
+            "DKIM-Signature": "v=1; d=mailer.example; s=s1; b=x"})
+    assert ids(s.check_authentication(p)) == {"auth.dkim_unaligned"}
+    aligned = mk({"Authentication-Results": "mx; spf=pass; dkim=pass header.d=good.example; dmarc=none"})
+    assert s.check_authentication(aligned) == []
+
+
+# ---------- other headers ----------
+
+FULL = {"Message-ID": "<1@good.example>", "Date": "Mon, 02 Nov 2026 10:00:00 +0000"}
+
+
+def test_normal_headers_are_fine():
+    assert s.check_headers(mk(FULL)) == []
+
+
+def test_missing_message_id_and_date():
+    assert ids(s.check_headers(mk())) == {"header.missing"}
+
+
+def test_future_date():
+    assert "header.future_date" in ids(s.check_headers(mk({**FULL, "Date": "Fri, 01 Jan 2100 10:00:00 +0000"})))
+
+
+def test_bulk_mailer():
+    assert ids(s.check_headers(mk({**FULL, "X-Mailer": "PHPMailer 6.9.1 (https://github.com/PHPMailer/PHPMailer)"}))) == {"header.bulk_mailer"}
+    assert s.check_headers(mk({**FULL, "X-Mailer": "Microsoft Outlook 16.0"})) == []
+
+
+def test_message_id_from_unrelated_domain_but_not_mail_platforms():
+    assert ids(s.check_headers(mk({**FULL, "Message-ID": "<1@vps-17.hosting.example>"}))) == {"header.message_id_domain"}
+    assert s.check_headers(mk({**FULL, "Message-ID": "<1@mail.gmail.com>"})) == []
+
+
+def test_headers_only_is_flagged_as_info():
+    found = s.check_headers(mk(FULL, body=""))
+    assert ids(found) == {"header.headers_only"} and found[0].severity == "info"
+
+
 # ---------- sender ----------
 
 def test_reply_to_and_return_path_mismatch():
@@ -171,6 +229,12 @@ def test_regexes_are_linear_on_adversarial_input():
         (s.DOMAIN_IN_TEXT.match, ("a-" * 30_000) + "." + "b" * 30_000 + "1"),
         (parse.URL_RE.findall, "http://" + "a" * 200_000),
         (s.EMAIL_IN_TEXT.search, "a" * 100_000 + "@" + "b." * 50_000),
+        (parse.RECEIVED_IP_RE.findall, "[" + "1." * 100_000),
+        (parse.DKIM_D_RE.search, ";" + " " * 100_000 + "d" * 100_000),
+        (data.BULK_MAILERS.search, "mass " * 40_000),
+        (s.RECEIVED_SPF_RE.match, " " * 200_000 + "x"),
+        (lambda text: re.search(r"\bspf=(\w+)", text), "spf" * 70_000),
+        (lambda text: re.findall(r"header\.d=([a-z0-9.-]+)", text), "header.d=" + "a" * 200_000 + "!"),
     ] + [(lambda text, p=p: re.search(p, text, re.IGNORECASE), "ignore " + " " * 100_000 + "x") for p in data.AI_INSTRUCTION_PATTERNS]
     for fn, text in cases:
         start = time.perf_counter()

@@ -1,4 +1,6 @@
 """Reference lists for the rule checks. Edit here to tune detection."""
+import re
+
 
 # brand -> domains the brand really sends from / links to
 BRANDS: dict[str, tuple[str, ...]] = {
@@ -68,3 +70,17 @@ MACRO_EXTS = {"docm", "xlsm", "pptm", "dotm", "xltm", "xlam", "ppam", "xlsb"}
 ARCHIVE_EXTS = {"zip", "rar", "7z", "gz", "tar", "ace", "cab"}
 HTML_EXTS = {"html", "htm", "shtml", "svg"}
 DOCUMENT_EXTS = {"pdf", "doc", "docx", "xls", "xlsx", "txt", "jpg", "png", "csv"}
+
+# X-Mailer / User-Agent values of mass-mailing and scripting tools that phishing kits commonly use
+BULK_MAILERS = re.compile(
+    r"phpmailer|leaf\s*php|swiftmailer|php/\d|mass\s*mail|sendblaster|atomic\s*mail|gammadyne|turbo[- ]?mailer|"
+    r"advanced\s*mass\s*sender|super\s*mailer|python-requests|smtplib",
+    re.IGNORECASE,
+)
+
+# mail platforms that create Message-IDs for their customers; a Message-ID from these is normal
+MAIL_PLATFORMS = {
+    "google.com", "gmail.com", "outlook.com", "microsoft.com", "yahoo.com", "icloud.com", "apple.com", "amazonses.com",
+    "sendgrid.net", "mailgun.org", "mailchimp.com", "mcsv.net", "mandrillapp.com", "sparkpostmail.com", "postmarkapp.com",
+    "hubspot.com", "salesforce.com", "exacttarget.com", "zoho.com", "protonmail.com", "proton.me", "mailjet.com",
+}

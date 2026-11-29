@@ -53,3 +53,26 @@ def test_looks_like_email():
 def test_malformed_from_header():
     p = mk({"From": "<<<not valid"})
     assert p.from_domain == "" or "@" not in p.from_domain
+
+
+def test_origin_ip_is_the_earliest_public_hop():
+    raw = (
+        b"Received: from mx.recipient.example (mx.recipient.example [198.51.100.1]) by inbound.recipient.example; Mon\n"
+        b"Received: from bad.host (bad.host [8.8.4.4]) by mx.recipient.example; Mon\n"
+        b"Received: from laptop ([10.0.0.5]) by bad.host; Mon\n"
+        b"From: a@x.example\nSubject: hi\n\nbody\n"
+    )
+    assert parse_message(raw).origin_ip == "8.8.4.4"  # 10.x is private, 198.51.100.x is documentation space
+    assert parse_message(b"From: a@x.example\nSubject: hi\n\nbody\n").origin_ip == ""
+
+
+def test_dkim_domains_mailer_and_auth_fallback_headers():
+    p = mk({
+        "DKIM-Signature": "v=1; a=rsa-sha256; d=Mailer.Example; s=s1; b=abc",
+        "X-Mailer": "PHPMailer 6.0",
+        "Received-SPF": "fail (sender not permitted)",
+        "ARC-Authentication-Results": "i=1; mx; dmarc=fail",
+    })
+    assert p.dkim_domains == ["mailer.example"] and p.x_mailer == "PHPMailer 6.0"
+    assert p.received_spf.startswith("fail") and "dmarc=fail" in p.arc_auth_results
+    assert p.has_body and not mk(body="").has_body

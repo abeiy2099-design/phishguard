@@ -1,6 +1,7 @@
 """Turn raw RFC 5322 bytes into plain data. Nothing is rendered, fetched or executed."""
 import email
 import hashlib
+import ipaddress
 import re
 from dataclasses import dataclass, field
 from email import policy
@@ -15,6 +16,9 @@ MAX_BODY_CHARS = 200_000
 MAX_RECEIVED = 30
 
 URL_RE = re.compile(r"""\bhttps?://[^\s<>"'()\[\]{}]+""", re.IGNORECASE)
+# IPv4 in a Received "from" clause, e.g. "from mail.example (mail.example [203.0.113.7])"
+RECEIVED_IP_RE = re.compile(r"[\[(](\d{1,3}(?:\.\d{1,3}){3})[\])]")
+DKIM_D_RE = re.compile(r"(?:^|;)\s*d=([a-z0-9.-]+)", re.IGNORECASE)
 
 
 @dataclass
@@ -56,6 +60,10 @@ class ParsedEmail:
     date: str = ""
     message_id: str = ""
     auth_results: str = ""  # topmost header only: the one our own receiving server added
+    received_spf: str = ""  # topmost Received-SPF, used when Authentication-Results lacks an SPF result
+    arc_auth_results: str = ""  # topmost ARC-Authentication-Results, same fallback role
+    dkim_domains: list[str] = field(default_factory=list)  # d= of each DKIM-Signature
+    x_mailer: str = ""
     received: list[str] = field(default_factory=list)
     text: str = ""
     html_text: str = ""
@@ -73,6 +81,25 @@ class ParsedEmail:
     @property
     def return_path_domain(self) -> str:
         return domain_of(self.return_path)
+
+    @property
+    def has_body(self) -> bool:
+        return bool(self.text.strip() or self.html_text.strip() or self.attachments)
+
+    @property
+    def origin_ip(self) -> str:
+        """Earliest public IPv4 in the Received chain: the server that first handed the message to the internet.
+
+        shortcut: IPv4 only, and trusts the chain as written (lower hops can be forged); fine for blocklist lookups.
+        """
+        for hop in reversed(self.received):
+            for m in RECEIVED_IP_RE.finditer(hop.split(" by ")[0]):
+                try:
+                    if ipaddress.IPv4Address(m.group(1)).is_global:
+                        return m.group(1)
+                except ValueError:
+                    continue
+        return ""
 
     @property
     def all_text(self) -> str:
@@ -156,6 +183,10 @@ def parse_message(raw: bytes) -> ParsedEmail:
         date=_header(msg, "Date"),
         message_id=_header(msg, "Message-ID"),
         auth_results=(_all_headers(msg, "Authentication-Results") or [""])[0],
+        received_spf=(_all_headers(msg, "Received-SPF") or [""])[0],
+        arc_auth_results=(_all_headers(msg, "ARC-Authentication-Results") or [""])[0],
+        dkim_domains=[m.group(1).lower().rstrip(".") for h in _all_headers(msg, "DKIM-Signature")[:10] if (m := DKIM_D_RE.search(h))],
+        x_mailer=_header(msg, "X-Mailer") or _header(msg, "User-Agent"),
         received=_all_headers(msg, "Received")[:MAX_RECEIVED],
     )
 

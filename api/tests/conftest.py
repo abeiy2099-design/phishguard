@@ -45,6 +45,17 @@ def test_database():
 
 
 @pytest.fixture(autouse=True)
+def no_blocklist_network(monkeypatch):
+    """Tests that turn demo mode off must never query real DNS blocklists; default answer: unavailable."""
+    from app.analysis import live
+
+    async def unavailable(_name):
+        return None
+
+    monkeypatch.setattr(live, "dnsbl_query", unavailable)
+
+
+@pytest.fixture(autouse=True)
 def clean_state():
     sql("TRUNCATE users, invites, sessions, recovery_codes, analyses, gmail_accounts CASCADE")
     redis.Redis.from_url(os.environ["REDIS_URL"]).flushdb()

@@ -262,20 +262,41 @@ def test_daily_limit_per_user():
 
 # ---------- combine ----------
 
+MEDIUM_SIGNAL = [{"id": "auth.spf_fail", "severity": "medium"}]
+LOW_SIGNAL = [{"id": "url.shortener", "severity": "low"}]
+
+
 @pytest.mark.parametrize(
-    "level,ai_verdict,expected,disagree",
+    "level,signals,ai_verdict,expected,disagree",
     [
-        ("high", "phishing", "phishing", False),
-        ("high", "suspicious", "suspicious", True),
-        ("high", "safe", "suspicious", True),
-        ("medium", "safe", "safe", False),
-        ("low", "phishing", "phishing", True),
-        ("low", "safe", "safe", False),
+        ("high", [], "phishing", "phishing", False),
+        ("high", [], "suspicious", "suspicious", True),
+        ("high", [], "safe", "suspicious", True),
+        ("medium", [], "safe", "suspicious", True),  # warning signs hold "safe" at suspicious
+        ("low", MEDIUM_SIGNAL, "safe", "suspicious", True),
+        ("low", LOW_SIGNAL, "safe", "safe", False),
+        ("low", [], "phishing", "phishing", True),
+        ("low", [], "safe", "safe", False),
     ],
 )
-def test_combine(level, ai_verdict, expected, disagree):
-    final = verdict.combine(level, {"verdict": ai_verdict})
+def test_combine(level, signals, ai_verdict, expected, disagree):
+    final = verdict.combine(level, {"verdict": ai_verdict}, signals)
     assert final["verdict"] == expected and final["disagreement"] is disagree
+
+
+@pytest.mark.parametrize(
+    "level,signals,expected",
+    [
+        ("high", [], "phishing"),
+        ("medium", [], "suspicious"),
+        ("low", MEDIUM_SIGNAL, "suspicious"),  # a low score with a failed SPF is not "safe"
+        ("low", [{"id": "x", "severity": "high"}], "suspicious"),
+        ("low", LOW_SIGNAL, "safe"),
+        ("low", [], "safe"),
+    ],
+)
+def test_rules_only_verdict(level, signals, expected):
+    assert verdict.combine(level, {"status": "skipped"}, signals)["verdict"] == expected
 
 
 def test_cost_for_unknown_model_is_none():

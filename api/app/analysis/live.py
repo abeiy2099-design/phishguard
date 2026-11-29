@@ -1,7 +1,8 @@
-"""Network lookups about the domains in a message: registration age (RDAP) and MX records.
+"""Network lookups about a message: domain age (RDAP), MX records and DNS blocklists for the sending IP and domains.
 
-DEMO_MODE replaces both with values recorded in fixtures/live.json.
+DEMO_MODE replaces them with values recorded in fixtures/live.json (blocklists: clean).
 """
+import asyncio
 import json
 import logging
 import re
@@ -57,19 +58,65 @@ async def has_mx(domain: str) -> bool | None:
         return None
 
 
+# DNS blocklists, free for low-volume, non-commercial use. Spamhaus refuses queries that come through big public
+# resolvers; those answers count as "unavailable", never as clean. A paid product needs Spamhaus DQS instead.
+IP_BLOCKLISTS = ("zen.spamhaus.org", "bl.spamcop.net")
+DOMAIN_BLOCKLISTS = ("dbl.spamhaus.org",)
+# return codes that mean "the list didn't answer this query", not "listed"
+DNSBL_ERRORS = ("127.255.255.", "127.0.1.255")
+
+
+async def dnsbl_query(name: str) -> str | None:
+    """'listed', 'clean', or None when the list couldn't answer (timeout, or it refused our resolver)."""
+    try:
+        answer = await dns.asyncresolver.resolve(name, "A", lifetime=3)
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return "clean"
+    except dns.exception.DNSException:
+        return None
+    codes = [r.address for r in answer]
+    if not codes or any(c.startswith(DNSBL_ERRORS) for c in codes):
+        return None
+    return "listed" if all(c.startswith("127.") for c in codes) else None
+
+
+async def blocklists(ip: str, domains: list[str]) -> tuple[dict, dict]:
+    reversed_ip = ".".join(reversed(ip.split("."))) if ip else ""
+    ip_names = [(zone, f"{reversed_ip}.{zone}") for zone in IP_BLOCKLISTS] if ip else []
+    dom_names = [(d, zone, f"{d}.{zone}") for d in domains for zone in DOMAIN_BLOCKLISTS]
+    answers = await asyncio.gather(*(dnsbl_query(n) for *_, n in ip_names + dom_names))
+    ip_status = {zone: a for (zone, _), a in zip(ip_names, answers)}
+    dom_status: dict[str, dict] = {}
+    for (d, zone, _), a in zip(dom_names, answers[len(ip_names):]):
+        dom_status.setdefault(d, {})[zone] = a
+    return ip_status, dom_status
+
+
 async def gather_facts(p: ParsedEmail, demo_mode: bool) -> dict:
     domains = lookup_domains(p)
     sender = org_domain(p.from_domain)
+    ip = p.origin_ip
     if demo_mode:
         rec = recorded()
         return {
             "source": "recorded",
             "domain_age_days": {d: rec["domain_age_days"].get(d) for d in domains},
             "sender_has_mx": rec["mx"].get(sender),
+            "origin_ip": ip or None,
+            "ip_blocklists": {zone: "clean" for zone in IP_BLOCKLISTS} if ip else {},
+            "domain_blocklists": {d: {zone: "clean" for zone in DOMAIN_BLOCKLISTS} for d in domains},
         }
     async with httpx.AsyncClient(timeout=5, follow_redirects=True, headers={"Accept": "application/rdap+json"}) as client:
         ages = {d: await rdap_age_days(client, d) for d in domains}
-    return {"source": "live", "domain_age_days": ages, "sender_has_mx": await has_mx(sender) if sender in domains else None}
+    ip_status, dom_status = await blocklists(ip, domains)
+    return {
+        "source": "live",
+        "domain_age_days": ages,
+        "sender_has_mx": await has_mx(sender) if sender in domains else None,
+        "origin_ip": ip or None,
+        "ip_blocklists": ip_status,
+        "domain_blocklists": dom_status,
+    }
 
 
 def facts_to_signals(facts: dict) -> list[Signal]:
@@ -83,6 +130,14 @@ def facts_to_signals(facts: dict) -> list[Signal]:
     if young:
         out.append(Signal("live.young_domain", "Domain less than 6 months old", "low", 10,
                           "Young domains deserve a closer look.", young))
+    ip_listed = [f"{facts.get('origin_ip')} on {zone}" for zone, s in facts.get("ip_blocklists", {}).items() if s == "listed"]
+    if ip_listed:
+        out.append(Signal("rep.ip_listed", "Sending server is on a spam blocklist", "high", 30,
+                          "The server that first sent this message is listed for spam or abuse.", ip_listed))
+    dom_listed = [f"{d} on {zone}" for d, zones in facts.get("domain_blocklists", {}).items() for zone, s in zones.items() if s == "listed"]
+    if dom_listed:
+        out.append(Signal("rep.domain_listed", "Domain is on a blocklist", "high", 35,
+                          "A domain in this message is listed for spam, phishing or malware.", dom_listed))
     if facts["sender_has_mx"] is False:
         out.append(Signal("live.no_mx", "Sender domain can't receive email", "medium", 10,
                           "The sending domain has no mail servers, which is unusual for a real organisation."))
