@@ -7,9 +7,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import admin_router, router as auth_router
 from app.config import get_settings
 from app.db import get_db
 from app.logs import setup_logging
+from app.middleware import csrf_and_headers
 from app.models import Analysis
 from app.queue import open_pool
 
@@ -32,6 +34,11 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/openapi.json" if settings.is_dev else None,
 )
+
+
+app.middleware("http")(csrf_and_headers)
+app.include_router(auth_router)
+app.include_router(admin_router)
 
 
 @app.exception_handler(Exception)

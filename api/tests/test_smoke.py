@@ -3,35 +3,37 @@ import uuid
 
 from alembic import command
 from alembic.config import Config
-from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
-from app.main import app
 from app.models import Analysis
 from app.worker import ping
 
 
-def test_healthz_reports_db_and_redis():
-    with TestClient(app) as client:
-        r = client.get("/healthz")
+def test_healthz_reports_db_and_redis(client):
+    r = client.get("/healthz")
     assert r.status_code == 200
     assert r.json() == {"status": "ok", "db": "ok", "redis": "ok"}
 
 
-def test_debug_ping_creates_queued_analysis():
-    with TestClient(app) as client:
-        r = client.post("/api/debug/ping")
-        assert r.status_code == 202
-        analysis_id = r.json()["id"]
-        r = client.get(f"/api/debug/ping/{analysis_id}")
+def test_security_headers_on_api_responses(client):
+    h = client.get("/healthz").headers
+    assert h["x-content-type-options"] == "nosniff"
+    assert h["x-frame-options"] == "DENY"
+    assert h["referrer-policy"] == "no-referrer"
+    assert h["cache-control"] == "no-store"
+    assert "frame-ancestors 'none'" in h["content-security-policy"]
+
+
+def test_debug_ping_creates_queued_analysis(client):
+    r = client.post("/api/debug/ping")
+    assert r.status_code == 202
+    r = client.get(f"/api/debug/ping/{r.json()['id']}")
     assert r.status_code == 200
     assert r.json()["status"] == "queued"
 
 
-def test_debug_ping_unknown_id_is_404():
-    with TestClient(app) as client:
-        r = client.get(f"/api/debug/ping/{uuid.uuid4()}")
-    assert r.status_code == 404
+def test_debug_ping_unknown_id_is_404(client):
+    assert client.get(f"/api/debug/ping/{uuid.uuid4()}").status_code == 404
 
 
 def test_worker_ping_marks_analysis_done():

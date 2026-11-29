@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FilePlus2, Inbox, Settings, ShieldHalf } from "lucide-react";
+import { FilePlus2, Inbox, LogOut, Settings, ShieldHalf } from "lucide-react";
 import { ApiStatus } from "@/components/api-status";
+import { useSession } from "@/components/session";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -14,6 +15,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, signOut } = useSession();
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[13.5rem_1fr]">
@@ -21,6 +23,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-12 items-center gap-2 px-4">
           <ShieldHalf aria-hidden className="size-4 text-primary" />
           <span className="text-sm font-semibold tracking-tight">PhishGuard</span>
+          <button
+            type="button"
+            onClick={signOut}
+            aria-label="Sign out"
+            className="-mr-2 ml-auto grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
+          >
+            <LogOut aria-hidden className="size-4" />
+          </button>
         </div>
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:overflow-visible md:pb-0">
           {NAV.map(({ href, label, icon: Icon, exact }) => {
@@ -42,8 +52,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="hidden border-t border-sidebar-border px-4 py-3 md:mt-auto md:block">
+        <div className="hidden gap-2 border-t border-sidebar-border px-4 py-3 md:mt-auto md:grid">
           <ApiStatus />
+          {user && <p className="truncate text-xs text-muted-foreground" title={user.email}>{user.email}</p>}
+          <button
+            type="button"
+            onClick={signOut}
+            className="-mx-2 flex h-11 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <LogOut aria-hidden className="size-4" />
+            Sign out
+          </button>
         </div>
       </aside>
       <main className="min-w-0 px-4 py-6 md:px-8">{children}</main>

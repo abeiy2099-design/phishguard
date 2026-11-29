@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import pytest
+import redis
 
 _url = urlsplit(os.environ["DATABASE_URL"])
 TEST_DB = f"{_url.path.lstrip('/')}_test"
@@ -15,15 +16,20 @@ os.environ["REDIS_URL"] = "redis://redis:6379/15"
 os.environ["ENV"] = "test"
 os.environ["DEMO_MODE"] = "true"
 
+TEST_DB_CONNINFO = urlunsplit(_url._replace(scheme="postgresql", path=f"/{TEST_DB}"))
+ADMIN_CONNINFO = urlunsplit(_url._replace(scheme="postgresql", path="/postgres"))
 
-def _admin_conninfo() -> str:
-    # same server and credentials, maintenance database, plain libpq URL
-    return urlunsplit(_url._replace(scheme="postgresql", path="/postgres"))
+
+def sql(query: str, *params):
+    """Run one statement against the test database; returns all rows for SELECTs."""
+    with psycopg.connect(TEST_DB_CONNINFO, autocommit=True) as conn:
+        cur = conn.execute(query, params)
+        return cur.fetchall() if cur.description else None
 
 
 @pytest.fixture(scope="session", autouse=True)
 def test_database():
-    with psycopg.connect(_admin_conninfo(), autocommit=True) as conn:
+    with psycopg.connect(ADMIN_CONNINFO, autocommit=True) as conn:
         conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
         conn.execute(f'CREATE DATABASE "{TEST_DB}"')
 
@@ -32,5 +38,28 @@ def test_database():
 
     command.upgrade(Config("alembic.ini"), "head")
     yield
-    with psycopg.connect(_admin_conninfo(), autocommit=True) as conn:
+    with psycopg.connect(ADMIN_CONNINFO, autocommit=True) as conn:
         conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
+
+
+@pytest.fixture(autouse=True)
+def clean_state():
+    sql("TRUNCATE users, invites, sessions, recovery_codes, analyses CASCADE")
+    redis.Redis.from_url(os.environ["REDIS_URL"]).flushdb()
+
+
+@pytest.fixture
+def client():
+    """TestClient that echoes the current CSRF cookie on every request, like the web app does."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as c:
+        c.get("/api/auth/csrf")
+
+        def add_csrf(request):
+            request.headers["x-csrf-token"] = c.cookies.get("pg_csrf", "")
+
+        c.event_hooks["request"] = [add_csrf]
+        yield c
