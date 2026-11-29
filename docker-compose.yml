@@ -54,5 +54,15 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  web:
+    build:
+      context: ./web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api: { condition: service_healthy }
+
 volumes:
   pgdata:

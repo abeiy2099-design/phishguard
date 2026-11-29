@@ -14,6 +14,7 @@ cp .env.example .env      # then set POSTGRES_PASSWORD
 docker compose up --build
 ```
 
+- Console: http://127.0.0.1:3000
 - API: http://127.0.0.1:8000/healthz
 - API docs (development only): http://127.0.0.1:8000/docs
 
@@ -24,6 +25,7 @@ With `DEMO_MODE=true` (the default) nothing calls the internet or Claude, so no 
 | Path | What |
 |------|------|
 | `api/` | FastAPI app, Alembic migrations, ARQ worker (same image) |
+| `web/` | Next.js analyst console (http://127.0.0.1:3000) |
 | `docs/` | Plan and design notes |
 
 ## License
