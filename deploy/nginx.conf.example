@@ -1,0 +1,19 @@
+# /etc/nginx/sites-available/phishguard  (replace phishguard.example.com, then: certbot --nginx -d <domain>)
+server {
+    listen 80;
+    server_name phishguard.example.com;
+
+    # the API accepts uploads up to 12 MB; nginx's default is 1 MB
+    client_max_body_size 12m;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}

@@ -1,0 +1,26 @@
+# Production override for a server that already runs nginx (or another proxy) on ports 80/443.
+#   docker compose -f docker-compose.yml -f deploy/compose.nginx.yml up -d
+# The web app listens on 127.0.0.1:${WEB_PORT:-3100} only; deploy/nginx.conf.example proxies the domain to it.
+services:
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    image: phishguard-api:${PHISHGUARD_TAG:-latest}
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      ENV: production
+      # nginx appends the real client IP to X-Forwarded-For; Next.js passes it through unchanged
+      TRUSTED_PROXY_HOPS: "1"
+  worker:
+    image: phishguard-api:${PHISHGUARD_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ENV: production
+      TRUSTED_PROXY_HOPS: "1"
+  web:
+    image: phishguard-web:${PHISHGUARD_TAG:-latest}
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:${WEB_PORT:-3100}:3000"]

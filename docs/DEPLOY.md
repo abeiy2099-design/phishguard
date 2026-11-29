@@ -79,6 +79,14 @@ To try it with the sample emails:
 docker compose -f docker-compose.yml -f deploy/compose.prod.yml exec api python -m scripts.seed_demo you@example.com
 ```
 
+### Server that already runs nginx
+
+If ports 80 and 443 belong to an existing nginx, skip Caddy: use `deploy/compose.nginx.yml` instead of
+`deploy/compose.prod.yml`, copy `deploy/nginx.conf.example` into `/etc/nginx/sites-available/`, set your domain, enable
+it, then run `certbot --nginx -d <your domain>`. The web app listens on `127.0.0.1:3100` (`WEB_PORT` in `.env`). On a
+small server, build the images elsewhere and load them (`docker save phishguard-api phishguard-web | ssh <server>
+docker load`), because the Next.js build needs over 1 GB of memory.
+
 ## 4. Optional: Gmail import
 
 Create a Google Cloud OAuth client of type "Web application", add `https://<your domain>/api/gmail/callback` as an
