@@ -40,8 +40,8 @@ page lists what we protect, who we protect it from, and what is still open.
 
 ## Known gaps
 
-- **DNS blocklists depend on the resolver.** Spamhaus refuses queries from large public resolvers; those answers show
-  as "not available", never as clean. Their free tier is for low-volume, non-commercial use: a paid version needs
+- **DNS blocklists are queried directly.** Spamhaus refuses queries relayed by large shared resolvers, so PhishGuard
+  asks each list's own nameservers. Any answer that isn't a real result shows as "not available", never as clean. Their free tier is for low-volume, non-commercial use: a paid version needs
   Spamhaus DQS (a free key for low volume, paid above that).
 - **The originating IP is read from the Received chain as written.** Hops below the receiving server can be forged.
   It's used only for blocklist lookups.

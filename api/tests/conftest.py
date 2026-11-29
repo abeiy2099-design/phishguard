@@ -49,7 +49,7 @@ def no_blocklist_network(monkeypatch):
     """Tests that turn demo mode off must never query real DNS blocklists; default answer: unavailable."""
     from app.analysis import live
 
-    async def unavailable(_name):
+    async def unavailable(_name, _zone):
         return None
 
     monkeypatch.setattr(live, "dnsbl_query", unavailable)

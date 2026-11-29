@@ -9,8 +9,12 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import dns.asyncquery
 import dns.asyncresolver
 import dns.exception
+import dns.message
+import dns.rcode
+import dns.rdatatype
 import dns.resolver
 import httpx
 
@@ -58,33 +62,61 @@ async def has_mx(domain: str) -> bool | None:
         return None
 
 
-# DNS blocklists, free for low-volume, non-commercial use. Spamhaus refuses queries that come through big public
-# resolvers; those answers count as "unavailable", never as clean. A paid product needs Spamhaus DQS instead.
+# DNS blocklists, free for low-volume, non-commercial use. Spamhaus refuses queries relayed by big shared resolvers
+# (including most hosting providers'), so we ask each list's own nameservers directly. Anything that still isn't a
+# real answer counts as "unavailable", never as clean. A paid product needs Spamhaus DQS instead.
 IP_BLOCKLISTS = ("zen.spamhaus.org", "bl.spamcop.net")
 DOMAIN_BLOCKLISTS = ("dbl.spamhaus.org",)
 # return codes that mean "the list didn't answer this query", not "listed"
 DNSBL_ERRORS = ("127.255.255.", "127.0.1.255")
 
+_zone_servers: dict[str, list[str]] = {}  # shortcut: cached for the process lifetime; restart if a list moves
 
-async def dnsbl_query(name: str) -> str | None:
-    """'listed', 'clean', or None when the list couldn't answer (timeout, or it refused our resolver)."""
-    try:
-        answer = await dns.asyncresolver.resolve(name, "A", lifetime=3)
-    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+
+def dnsbl_status(codes: list[str]) -> str | None:
+    """Read a blocklist's A records: none means clean, 127.x means listed, error codes mean no answer."""
+    if not codes:
         return "clean"
-    except dns.exception.DNSException:
-        return None
-    codes = [r.address for r in answer]
-    if not codes or any(c.startswith(DNSBL_ERRORS) for c in codes):
+    if any(c.startswith(DNSBL_ERRORS) for c in codes):
         return None
     return "listed" if all(c.startswith("127.") for c in codes) else None
+
+
+async def _servers(zone: str) -> list[str]:
+    if zone not in _zone_servers:
+        ns = await dns.asyncresolver.resolve(zone, "NS", lifetime=3)
+        ips: list[str] = []
+        for record in list(ns)[:3]:
+            ips += [a.address for a in await dns.asyncresolver.resolve(record.target, "A", lifetime=3)]
+        _zone_servers[zone] = ips[:4]
+    return _zone_servers[zone]
+
+
+async def dnsbl_query(name: str, zone: str) -> str | None:
+    """'listed', 'clean', or None when the list couldn't answer."""
+    try:
+        servers = await _servers(zone)
+    except dns.exception.DNSException:
+        return None
+    query = dns.message.make_query(name, "A")
+    for server in servers:
+        try:
+            response = await dns.asyncquery.udp(query, server, timeout=2)
+        except (dns.exception.DNSException, OSError):
+            continue
+        if response.rcode() == dns.rcode.NXDOMAIN:
+            return "clean"
+        if response.rcode() == dns.rcode.NOERROR:
+            return dnsbl_status([r.address for rrset in response.answer if rrset.rdtype == dns.rdatatype.A for r in rrset])
+    return None
 
 
 async def blocklists(ip: str, domains: list[str]) -> tuple[dict, dict]:
     reversed_ip = ".".join(reversed(ip.split("."))) if ip else ""
     ip_names = [(zone, f"{reversed_ip}.{zone}") for zone in IP_BLOCKLISTS] if ip else []
     dom_names = [(d, zone, f"{d}.{zone}") for d in domains for zone in DOMAIN_BLOCKLISTS]
-    answers = await asyncio.gather(*(dnsbl_query(n) for *_, n in ip_names + dom_names))
+    queries = [(n, zone) for zone, n in ip_names] + [(n, zone) for _, zone, n in dom_names]
+    answers = await asyncio.gather(*(dnsbl_query(n, zone) for n, zone in queries))
     ip_status = {zone: a for (zone, _), a in zip(ip_names, answers)}
     dom_status: dict[str, dict] = {}
     for (d, zone, _), a in zip(dom_names, answers[len(ip_names):]):

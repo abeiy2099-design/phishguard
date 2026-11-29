@@ -1,9 +1,10 @@
 """DNS blocklist answers and the "what we checked" table. No network: dns lookups are faked."""
 import asyncio
-from types import SimpleNamespace
 
 import dns.exception
-import dns.resolver
+import dns.message
+import dns.rcode
+import dns.rrset
 import pytest
 
 from app.analysis import checklist, live
@@ -11,29 +12,52 @@ from app.analysis.parse import parse_message
 from tests.helpers import fixture, mk
 
 
-def _answer(*codes):
-    return [SimpleNamespace(address=c) for c in codes]
+@pytest.mark.parametrize(
+    "codes,expected",
+    [
+        (["127.0.0.2"], "listed"),
+        (["127.0.1.2"], "listed"),  # DBL phishing domain
+        ([], "clean"),
+        (["127.255.255.254"], None),  # Spamhaus refused the resolver: unknown, never "clean"
+        (["127.0.1.255"], None),
+        (["10.0.0.1"], None),
+    ],
+)
+def test_dnsbl_status_reads_return_codes(codes, expected):
+    assert live.dnsbl_status(codes) == expected
+
+
+def _response(rcode, *codes):
+    q = dns.message.make_query("x.zen.spamhaus.org", "A")
+    r = dns.message.make_response(q)
+    r.set_rcode(rcode)
+    if codes:
+        r.answer.append(dns.rrset.from_text("x.zen.spamhaus.org.", 60, "IN", "A", *codes))
+    return r
 
 
 @pytest.mark.parametrize(
     "outcome,expected",
     [
-        (_answer("127.0.0.2"), "listed"),
-        (_answer("127.0.1.2"), "listed"),  # DBL phishing domain
-        (dns.resolver.NXDOMAIN(), "clean"),
-        (_answer("127.255.255.254"), None),  # Spamhaus refused our resolver: unknown, never "clean"
-        (_answer("127.0.1.255"), None),
+        (_response(dns.rcode.NOERROR, "127.0.0.2"), "listed"),
+        (_response(dns.rcode.NXDOMAIN), "clean"),
+        (_response(dns.rcode.SERVFAIL), None),
         (dns.exception.Timeout(), None),
     ],
 )
-def test_dnsbl_query_reads_return_codes(monkeypatch, outcome, expected):
-    async def resolve(_name, _type, lifetime):
+def test_dnsbl_query_asks_the_lists_own_servers(monkeypatch, outcome, expected):
+    asked = []
+
+    async def udp(query, server, timeout):
+        asked.append(server)
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
 
-    monkeypatch.setattr(live.dns.asyncresolver, "resolve", resolve)
-    assert asyncio.run(_REAL_QUERY("2.0.0.127.zen.spamhaus.org")) == expected
+    monkeypatch.setitem(live._zone_servers, "zen.spamhaus.org", ["192.0.2.53"])
+    monkeypatch.setattr(live.dns.asyncquery, "udp", udp)
+    assert asyncio.run(_REAL_QUERY("2.0.0.127.zen.spamhaus.org", "zen.spamhaus.org")) == expected
+    assert asked == ["192.0.2.53"]
 
 
 _REAL_QUERY = live.dnsbl_query  # captured at import, before the autouse fixture swaps it
@@ -42,7 +66,7 @@ _REAL_QUERY = live.dnsbl_query  # captured at import, before the autouse fixture
 def test_blocklist_queries_use_reversed_ip_and_domains(monkeypatch):
     asked = []
 
-    async def fake(name):
+    async def fake(name, _zone):
         asked.append(name)
         return "listed" if name.startswith("9.113.0.203.zen") or name == "bad.example.dbl.spamhaus.org" else "clean"
 
