@@ -3,7 +3,7 @@
 This calls the Anthropic API and costs money (about $0.06 for all fixtures on claude-sonnet-5-5, measured
 2026-11-29). It does nothing unless you pass --spend. Domain lookups use the recorded values so only the model varies.
 
-    docker compose run --rm api python -m scripts.eval_verdicts --spend
+    docker compose run --rm tests python -m scripts.eval_verdicts --spend
 """
 import asyncio
 import os

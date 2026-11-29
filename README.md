@@ -39,7 +39,7 @@ and have the policies in `web/src/content/legal.ts` reviewed for your situation.
 With the stack running:
 
 ```bash
-docker compose run --rm api sh -c "pip install --user -q --no-warn-script-location -r requirements-dev.txt && python -m pytest"
+docker compose run --rm tests
 node web/scripts/smoke.mjs
 ```
 
@@ -48,7 +48,7 @@ The API tests create and drop their own `<db>_test` database; your data is not t
 To check the real Claude verdicts against the fixtures (paid, about $0.06 per run):
 
 ```bash
-docker compose run --rm api python -m scripts.eval_verdicts --spend
+docker compose run --rm tests python -m scripts.eval_verdicts --spend
 ```
 
 ## Claude verdicts

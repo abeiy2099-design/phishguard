@@ -34,3 +34,42 @@ def test_migrations_downgrade_and_upgrade_cleanly():
     cfg = Config("alembic.ini")
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
+
+
+def _routes(routes):
+    from fastapi.routing import APIRoute
+
+    for r in routes:
+        if isinstance(r, APIRoute):
+            yield r.path, r
+        elif hasattr(r, "original_router"):  # FastAPI >= 0.16x wraps include_router(); paths already carry the prefix
+            yield from _routes(r.original_router.routes)
+
+
+def _dependency_names(dependant) -> set[str]:
+    names = set()
+    for d in dependant.dependencies:
+        names.add(getattr(d.call, "__name__", ""))
+        names |= _dependency_names(d)
+    return names
+
+
+def test_only_the_expected_routes_are_public():
+    from app.main import app
+
+    found = list(_routes(app.routes))
+    assert len(found) >= 23, "route walk missed routers; this test would pass vacuously"
+    public = {
+        f"{','.join(sorted(r.methods))} {path}"
+        for path, r in found
+        if not _dependency_names(r.dependant) & {"current_user", "require_admin"}
+    }
+    # adding a public route is a security decision: update this list on purpose
+    assert public == {
+        "GET /healthz",
+        "GET /api/auth/csrf",
+        "GET /api/auth/setup",
+        "POST /api/auth/login",
+        "POST /api/auth/logout",
+        "POST /api/auth/register",
+    }

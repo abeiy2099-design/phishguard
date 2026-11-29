@@ -18,9 +18,17 @@ x-app-env: &app-env
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-phishguard}:${POSTGRES_PASSWORD:-phishguard}@db:5432/${POSTGRES_DB:-phishguard}
   REDIS_URL: redis://redis:6379/0
 
+# app containers: read-only root filesystem, no Linux capabilities, no privilege escalation
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
 services:
   db:
     image: postgres:16-alpine
+    security_opt: [no-new-privileges:true]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-phishguard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phishguard}
@@ -35,6 +43,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    security_opt: [no-new-privileges:true]
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -43,6 +52,7 @@ services:
       retries: 10
 
   api:
+    <<: *hardened
     build: ./api
     environment: *app-env
     # migrations run here only, so the worker never races them
@@ -59,6 +69,7 @@ services:
       retries: 10
 
   worker:
+    <<: *hardened
     build: ./api
     environment: *app-env
     command: ["arq", "app.worker.WorkerSettings"]
@@ -66,6 +77,8 @@ services:
       api: { condition: service_healthy }
 
   web:
+    <<: *hardened
+    tmpfs: [/tmp, /app/.next/cache]
     build:
       context: ./web
       args:
@@ -74,6 +87,19 @@ services:
       - "127.0.0.1:3000:3000"
     depends_on:
       api: { condition: service_healthy }
+
+  # docker compose run --rm tests
+  tests:
+    profiles: [test]
+    build:
+      context: ./api
+      args:
+        DEV: "true"
+    environment: *app-env
+    command: ["python", "-m", "pytest"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
 
 volumes:
   pgdata:

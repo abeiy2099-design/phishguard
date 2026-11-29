@@ -12,11 +12,8 @@ const PAGES = {
 
 type Slug = keyof typeof PAGES;
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return Object.keys(PAGES).map((page) => ({ page }));
-}
+// rendered per request like every other page, so the CSP nonce reaches its scripts
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }): Promise<Metadata> {
   const { page } = await params;
