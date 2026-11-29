@@ -2,6 +2,7 @@
 import asyncio
 
 import dns.exception
+import dns.resolver
 import dns.message
 import dns.rcode
 import dns.rrset
@@ -105,3 +106,18 @@ def test_checklist_marks_unknowns_and_headers_only():
     rows = _rows(p, [], {"domain_age_days": {}, "sender_has_mx": None, "origin_ip": None, "ip_blocklists": {}, "domain_blocklists": {}})
     assert rows["auth.spf"] == "unavailable" and rows["rep.ip"] == "unavailable" and rows["live.mx"] == "unavailable"
     assert rows["content"] == "none" and "links" not in rows
+
+
+@pytest.mark.parametrize(
+    "outcome,expected",
+    [(["127.0.0.2"], "listed"), (dns.resolver.NXDOMAIN(), "clean"), (dns.exception.Timeout(), None)],
+)
+def test_lists_without_resolver_limits_use_the_normal_resolver(monkeypatch, outcome, expected):
+    async def resolve(name, rtype, lifetime):
+        assert name == "2.0.0.127.bl.spamcop.net" and rtype == "A"
+        if isinstance(outcome, Exception):
+            raise outcome
+        return [type("A", (), {"address": c})() for c in outcome]
+
+    monkeypatch.setattr(live.dns.asyncresolver, "resolve", resolve)
+    assert asyncio.run(_REAL_QUERY("2.0.0.127.bl.spamcop.net", "bl.spamcop.net")) == expected

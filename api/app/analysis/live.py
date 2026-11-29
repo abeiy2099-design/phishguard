@@ -82,18 +82,30 @@ def dnsbl_status(codes: list[str]) -> str | None:
     return "listed" if all(c.startswith("127.") for c in codes) else None
 
 
+# lists that refuse shared resolvers; the others are asked through the normal resolver
+DIRECT_ZONES = {"zen.spamhaus.org", "dbl.spamhaus.org"}
+
+
 async def _servers(zone: str) -> list[str]:
     if zone not in _zone_servers:
-        ns = await dns.asyncresolver.resolve(zone, "NS", lifetime=3)
+        # once per process, and hosting resolvers can be slow here (seen: 3.5 s), so allow plenty of time
+        ns = await dns.asyncresolver.resolve(zone, "NS", lifetime=10)
         ips: list[str] = []
         for record in list(ns)[:3]:
-            ips += [a.address for a in await dns.asyncresolver.resolve(record.target, "A", lifetime=3)]
+            ips += [a.address for a in await dns.asyncresolver.resolve(record.target, "A", lifetime=10)]
         _zone_servers[zone] = ips[:4]
     return _zone_servers[zone]
 
 
 async def dnsbl_query(name: str, zone: str) -> str | None:
     """'listed', 'clean', or None when the list couldn't answer."""
+    if zone not in DIRECT_ZONES:
+        try:
+            return dnsbl_status([r.address for r in await dns.asyncresolver.resolve(name, "A", lifetime=5)])
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            return "clean"
+        except dns.exception.DNSException:
+            return None
     try:
         servers = await _servers(zone)
     except dns.exception.DNSException:
