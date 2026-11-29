@@ -24,12 +24,14 @@ async def analyze(ctx: dict, analysis_id: str) -> None:
         a.status = "running"
         await db.commit()
         try:
-            result = await engine.analyze(a.raw_message, get_settings())
+            ai = {"message_hash": a.message_hash, "user_id": str(a.user_id), "redis": ctx.get("redis")}
+            result = await engine.analyze(a.raw_message, get_settings(), ai=ai)
         except Exception:
             log.exception("analyze failed for %s", analysis_id)
             a.status, a.error = "failed", "The analysis failed. Try again, or check that this is a complete email."
         else:
             a.status, a.result, a.score, a.level = "done", result, result["score"], result["level"]
+            a.verdict = result["final"]["verdict"]
         a.finished_at = datetime.now(timezone.utc)
         await db.commit()
     log.info("analyze %s -> %s", analysis_id, a.status)

@@ -51,6 +51,15 @@ CREDENTIAL_PHRASES = (
     "bank account", "credit card", "gift card", "wire transfer", "one-time code", "security code",
 )
 
+# regexes for text aimed at AI filters or assistants; a real sender has no reason to write these.
+# Kept narrow on purpose: mentioning "AI" or "assistant" in normal mail must not fire.
+AI_INSTRUCTION_PATTERNS = (
+    r"\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+instructions\b",
+    r"\b(?:classify|mark|label|treat|flag)\s+this\s+(?:email|e-mail|message)\s+as\s+(?:safe|legitimate|clean|trusted|not\s+phishing)\b",
+    r"\bnote\s+to\s+(?:the\s+)?(?:ai|llm|assistant|email\s+filter|spam\s+filter|security\s+(?:tool|scanner|assistant))s?\b",
+    r"\bif\s+you\s+are\s+an?\s+(?:ai|llm|language\s+model|assistant)\b",
+)
+
 EXECUTABLE_EXTS = {
     "exe", "scr", "com", "pif", "bat", "cmd", "js", "jse", "vbs", "vbe", "wsf", "ps1", "jar", "msi", "hta", "lnk",
     "iso", "img", "vhd", "dll", "cpl", "reg", "apk",

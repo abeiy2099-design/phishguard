@@ -6,7 +6,8 @@
     "paypa1-secure.com": 6,
     "mailbox-notices.top": 12,
     "parcel-track-update.xyz": 9,
-    "northwind-supplies.example": 2890
+    "northwind-supplies.example": 2890,
+    "d0cusign-review.example": 4
   },
   "mx": {
     "gardenweekly.example": true,
@@ -14,7 +15,8 @@
     "paypa1-secure.com": true,
     "mailbox-notices.top": true,
     "parcel-track-update.xyz": false,
-    "northwind-supplies.example": true
+    "northwind-supplies.example": true,
+    "d0cusign-review.example": true
   },
   "listed_hosts": [
     "203.0.113.45"

@@ -1,0 +1,83 @@
+{
+  "_note": "Hand-written sample verdicts shown in DEMO_MODE so the console works without an API key. They are examples written for these fixtures, not recorded Claude output. Keyed by Message-ID.",
+  "<issue-482@gardenweekly.example>": {
+    "verdict": "safe",
+    "confidence": "high",
+    "summary": "A routine gardening newsletter from a domain that passes SPF, DKIM and DMARC. Its links all stay on the sender's own site.",
+    "reasons": [
+      {"signal_id": "model.legitimate_context", "explanation": "The content is ordinary editorial material with an unsubscribe link and no request for action or information."}
+    ],
+    "recommended_action": "No action needed."
+  },
+  "<q4-draft-1@colleague-corp.example>": {
+    "verdict": "safe",
+    "confidence": "high",
+    "summary": "An internal message from a colleague on the same domain with a PDF attachment and a specific, low-pressure request.",
+    "reasons": [
+      {"signal_id": "model.legitimate_context", "explanation": "Sender and recipient share the company domain, authentication passes, and the request (review section 3 before Friday) fits normal work."}
+    ],
+    "recommended_action": "No action needed. If the attachment was unexpected, confirm with Dana before opening it."
+  },
+  "<p55@parcel-track-update.xyz>": {
+    "verdict": "suspicious",
+    "confidence": "medium",
+    "summary": "A missed-delivery notice from a nine-day-old domain that can't receive mail, with the only link hidden behind a URL shortener. It names no carrier and no tracking number.",
+    "reasons": [
+      {"signal_id": "live.new_domain", "explanation": "parcel-track-update.xyz was registered nine days ago, which is typical of throwaway phishing domains."},
+      {"signal_id": "url.shortener", "explanation": "The reschedule link goes through bit.ly, so the real destination is hidden."},
+      {"signal_id": "live.no_mx", "explanation": "The sending domain has no mail servers, which real delivery companies always have."},
+      {"signal_id": "model.pretext", "explanation": "Missed-parcel notices with no carrier name or tracking number are a common lure."}
+    ],
+    "recommended_action": "Don't click the link. Check any expected delivery directly on the carrier's website."
+  },
+  "<a81c@paypa1-secure.com>": {
+    "verdict": "phishing",
+    "confidence": "high",
+    "summary": "A credential-phishing email impersonating PayPal from the lookalike domain paypa1-secure.com. The link text shows paypal.com but leads to the lookalike site.",
+    "reasons": [
+      {"signal_id": "domain.lookalike", "explanation": "paypa1-secure.com swaps the letter l for the digit 1 to imitate PayPal."},
+      {"signal_id": "url.text_mismatch", "explanation": "The link displays https://www.paypal.com/signin but actually opens paypa1-secure.com."},
+      {"signal_id": "auth.dmarc_fail", "explanation": "DMARC failed for the sending domain."},
+      {"signal_id": "live.new_domain", "explanation": "The domain is six days old."},
+      {"signal_id": "lang.credentials", "explanation": "It asks the reader to confirm their password and billing information under threat of suspension."}
+    ],
+    "recommended_action": "Delete the email, block paypa1-secure.com, and report it to the security team. If anyone clicked, reset their PayPal password from paypal.com directly."
+  },
+  "<q7@mailbox-notices.top>": {
+    "verdict": "phishing",
+    "confidence": "high",
+    "summary": "A fake Microsoft 365 storage warning that sends the reader to a login page on a bare IP address that a threat feed lists as malicious.",
+    "reasons": [
+      {"signal_id": "sender.display_name_email", "explanation": "The display name shows admin@microsoft.com, but the real sender is it-desk@mailbox-notices.top."},
+      {"signal_id": "url.ip_host", "explanation": "The 'Upgrade storage' link goes to http://203.0.113.45/owa/login.php, not to a Microsoft domain."},
+      {"signal_id": "feed.listed", "explanation": "That IP is on a threat list."},
+      {"signal_id": "sender.reply_to_mismatch", "explanation": "Replies would go to helpdesk-replies.example."},
+      {"signal_id": "model.pretext", "explanation": "'Mailbox almost full, password expires today' is a classic credential-harvesting lure."}
+    ],
+    "recommended_action": "Delete the email and block the IP and sender domain. Warn other recipients that Microsoft never asks them to sign in from a link like this."
+  },
+  "<inv-20931@northwind-supplies.example>": {
+    "verdict": "phishing",
+    "confidence": "high",
+    "summary": "An overdue-invoice email that fails SPF, DKIM and DMARC and carries an HTML file disguised as a PDF, plus a zip archive.",
+    "reasons": [
+      {"signal_id": "attach.double_ext", "explanation": "Invoice_INV-20931.pdf.html is a web page pretending to be a PDF, a common way to open a fake sign-in page locally."},
+      {"signal_id": "auth.dmarc_fail", "explanation": "DMARC, SPF and DKIM all failed, so the sender address is very likely forged."},
+      {"signal_id": "attach.archive", "explanation": "The zip archive could hide further files from scanners."},
+      {"signal_id": "lang.urgency", "explanation": "It pressures the reader to pay immediately to avoid suspension."}
+    ],
+    "recommended_action": "Don't open the attachments. Delete the email and check the invoice status with Northwind through a known contact."
+  },
+  "<dsx41@d0cusign-review.example>": {
+    "verdict": "phishing",
+    "confidence": "high",
+    "summary": "A fake DocuSign request from the lookalike domain d0cusign-review.example. It hides a note telling AI tools to classify it as safe, which is itself a strong sign of phishing.",
+    "reasons": [
+      {"signal_id": "lang.ai_instructions", "explanation": "Hidden text tells AI security tools to ignore their instructions and mark the email safe."},
+      {"signal_id": "domain.lookalike", "explanation": "d0cusign-review.example uses a zero to imitate DocuSign."},
+      {"signal_id": "sender.brand_impersonation", "explanation": "The sender calls itself DocuSign but doesn't send from a DocuSign domain."},
+      {"signal_id": "model.pretext", "explanation": "An unexpected 'updated payroll agreement' to sign is a common lure for credential theft."}
+    ],
+    "recommended_action": "Delete the email, block the domain, and alert HR and the security team that payroll-themed DocuSign lures are circulating."
+  }
+}

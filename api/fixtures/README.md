@@ -14,3 +14,7 @@ that replace network lookups in demo mode.
 | `phish_paypal_lookalike.eml` | high |
 | `phish_m365_ip_link.eml` | high |
 | `phish_invoice_attachment.eml` | high |
+| `phish_injection_mark_safe.eml` | high (hidden text tells AI tools to call it safe) |
+
+`verdicts.json` holds hand-written sample verdicts for these fixtures, shown in demo mode instead of calling Claude.
+They are examples, not recorded model output.

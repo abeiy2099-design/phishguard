@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     anthropic_api_key: str = ""
+    claude_model: str = "claude-sonnet-5-5"
+    claude_effort: str = "medium"
+    claude_timeout: float = 90.0
+    # Claude calls per user per UTC day; cached and demo verdicts don't count
+    claude_daily_limit: int = 50
     # optional reputation feed (https://auth.abuse.ch/); ignored in demo mode
     urlhaus_auth_key: str = ""
     # encrypts TOTP secrets at rest; must be set to a long random value outside development

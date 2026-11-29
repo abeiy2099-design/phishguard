@@ -2,7 +2,7 @@
 from dataclasses import asdict
 
 from app.analysis import feeds as feeds_mod
-from app.analysis import live
+from app.analysis import live, verdict
 from app.analysis.parse import parse_message
 from app.analysis.signals import SEVERITY_ORDER, Signal, static_signals
 from app.config import Settings
@@ -15,14 +15,15 @@ def score(signals: list[Signal]) -> tuple[int, str]:
     return total, "high" if total >= HIGH_RISK else "medium" if total >= MEDIUM_RISK else "low"
 
 
-async def analyze(raw: bytes, settings: Settings, feeds: list[feeds_mod.Feed] | None = None) -> dict:
+async def analyze(raw: bytes, settings: Settings, feeds: list[feeds_mod.Feed] | None = None, ai: dict | None = None) -> dict:
+    """Rule checks, then (when `ai` holds message_hash/user_id/redis[/client]) Claude's verdict and the final call."""
     p = parse_message(raw)
     facts = await live.gather_facts(p, settings.demo_mode)
     signals = static_signals(p) + live.facts_to_signals(facts)
     signals += await feeds_mod.feed_signals(p, feeds if feeds is not None else feeds_mod.configured_feeds(settings))
     signals.sort(key=lambda s: (SEVERITY_ORDER[s.severity], -s.points))
     total, level = score(signals)
-    return {
+    result = {
         "score": total,
         "level": level,
         "signals": [asdict(s) for s in signals],
@@ -42,3 +43,7 @@ async def analyze(raw: bytes, settings: Settings, feeds: list[feeds_mod.Feed] | 
         "attachments": [asdict(a) for a in p.attachments],
         "live": facts,
     }
+    if ai is not None:
+        result["ai"] = await verdict.ai_verdict(p, result, settings, **ai)
+        result["final"] = verdict.combine(level, result["ai"])
+    return result

@@ -34,6 +34,7 @@ class AnalysisSummary(BaseModel):
     from_addr: str | None
     score: int | None
     level: str | None
+    verdict: str | None
     created_at: datetime
     finished_at: datetime | None
 

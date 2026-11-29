@@ -4,6 +4,9 @@ x-app-env: &app-env
   DEMO_MODE: ${DEMO_MODE:-true}
   RETENTION_DAYS: ${RETENTION_DAYS:-90}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+  CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
+  CLAUDE_DAILY_LIMIT: ${CLAUDE_DAILY_LIMIT:-50}
   URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
   # the app refuses to start with this default unless ENV is development
   SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-key-change-me}

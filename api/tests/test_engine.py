@@ -21,6 +21,10 @@ EXPECTED = {
         {"sender.display_name_email", "sender.brand_impersonation", "sender.reply_to_mismatch", "url.ip_host",
          "lang.urgency", "lang.credentials", "live.new_domain", "feed.listed"},
     ),
+    "phish_injection_mark_safe.eml": (
+        "high",
+        {"sender.brand_impersonation", "domain.lookalike", "lang.ai_instructions", "live.new_domain"},
+    ),
     "phish_invoice_attachment.eml": (
         "high",
         {"auth.dmarc_fail", "auth.spf_fail", "auth.dkim_fail", "attach.double_ext", "attach.html", "attach.archive",

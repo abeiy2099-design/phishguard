@@ -34,6 +34,9 @@ def test_submit_queue_and_read_result(client):
     run_job(created["id"])
     detail = client.get(f"/api/analyses/{created['id']}").json()
     assert detail["status"] == "done" and detail["level"] == "high" and detail["score"] == 100
+    assert detail["verdict"] == "phishing"
+    assert detail["result"]["ai"]["status"] == "recorded"  # tests run in demo mode
+    assert detail["result"]["final"]["verdict"] == "phishing"
     assert any(x["id"] == "domain.lookalike" for x in detail["result"]["signals"])
 
     listed = client.get("/api/analyses").json()

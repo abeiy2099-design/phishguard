@@ -15,6 +15,8 @@ os.environ["DATABASE_URL"] = urlunsplit(_url._replace(path=f"/{TEST_DB}"))
 os.environ["REDIS_URL"] = "redis://redis:6379/15"
 os.environ["ENV"] = "test"
 os.environ["DEMO_MODE"] = "true"
+# tests must never reach the real API, even if the host environment has a key
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 TEST_DB_CONNINFO = urlunsplit(_url._replace(scheme="postgresql", path=f"/{TEST_DB}"))
 ADMIN_CONNINFO = urlunsplit(_url._replace(scheme="postgresql", path="/postgres"))

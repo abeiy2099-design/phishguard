@@ -69,7 +69,8 @@ class Analysis(Base):
     subject: Mapped[str | None] = mapped_column(Text)
     from_addr: Mapped[str | None] = mapped_column(String(320))
     score: Mapped[int | None] = mapped_column(Integer)
-    level: Mapped[str | None] = mapped_column(String(16))  # low | medium | high
+    level: Mapped[str | None] = mapped_column(String(16))  # rule band: low | medium | high
+    verdict: Mapped[str | None] = mapped_column(String(16))  # final: safe | suspicious | phishing
     result: Mapped[dict | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)

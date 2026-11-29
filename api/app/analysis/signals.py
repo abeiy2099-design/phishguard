@@ -204,6 +204,15 @@ def check_language(p: ParsedEmail) -> list[Signal]:
     return out
 
 
+def check_ai_instructions(p: ParsedEmail) -> list[Signal]:
+    hits = [m.group(0) for pat in data.AI_INSTRUCTION_PATTERNS for m in [re.search(pat, p.all_text, re.IGNORECASE)] if m]
+    if not hits:
+        return []
+    return [Signal("lang.ai_instructions", "Hidden instructions aimed at AI tools", "high", 30,
+                   "The message contains text written to steer an AI filter or assistant, which legitimate senders don't do.",
+                   hits[:8])]
+
+
 def check_attachments(p: ParsedEmail) -> list[Signal]:
     exe, macro, double, archive, html = [], [], [], [], []
     for a in p.attachments:
@@ -239,7 +248,9 @@ def check_attachments(p: ParsedEmail) -> list[Signal]:
     return out
 
 
-STATIC_CHECKS = (check_authentication, check_sender, check_domains, check_urls, check_language, check_attachments)
+STATIC_CHECKS = (
+    check_authentication, check_sender, check_domains, check_urls, check_language, check_ai_instructions, check_attachments,
+)
 
 
 def static_signals(p: ParsedEmail) -> list[Signal]:
