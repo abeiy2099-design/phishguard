@@ -1,18 +1,17 @@
 import logging
-import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analyses import router as analyses_router
 from app.auth import admin_router, router as auth_router
 from app.config import get_settings
 from app.db import get_db
 from app.logs import setup_logging
 from app.middleware import csrf_and_headers
-from app.models import Analysis
 from app.queue import open_pool
 
 settings = get_settings()
@@ -39,6 +38,7 @@ app = FastAPI(
 app.middleware("http")(csrf_and_headers)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(analyses_router)
 
 
 @app.exception_handler(Exception)
@@ -64,21 +64,3 @@ async def healthz(request: Request, db: AsyncSession = Depends(get_db)) -> JSONR
         checks["redis"] = "error"
     ok = all(v == "ok" for v in checks.values())
     return JSONResponse({"status": "ok" if ok else "degraded", **checks}, status_code=200 if ok else 503)
-
-
-if settings.is_dev:
-    # shortcut: unauthenticated round-trip check, dev only; removed once real analyses exist (Phase 3)
-    @app.post("/api/debug/ping", status_code=202)
-    async def debug_ping(request: Request, db: AsyncSession = Depends(get_db)) -> dict:
-        analysis = Analysis(source="ping")
-        db.add(analysis)
-        await db.commit()
-        await request.app.state.queue.enqueue_job("ping", str(analysis.id))
-        return {"id": str(analysis.id), "status": analysis.status}
-
-    @app.get("/api/debug/ping/{analysis_id}")
-    async def debug_ping_status(analysis_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> dict:
-        analysis = await db.get(Analysis, analysis_id)
-        if analysis is None or analysis.source != "ping":
-            raise HTTPException(404)
-        return {"id": str(analysis.id), "status": analysis.status, "result": analysis.result}

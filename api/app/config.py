@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     anthropic_api_key: str = ""
+    # optional reputation feed (https://auth.abuse.ch/); ignored in demo mode
+    urlhaus_auth_key: str = ""
     # encrypts TOTP secrets at rest; must be set to a long random value outside development
     secret_key: str = DEV_SECRET_KEY
     session_hours: int = 12

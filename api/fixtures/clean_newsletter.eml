@@ -1,0 +1,31 @@
+Return-Path: <bounce-482@mail.gardenweekly.example>
+Authentication-Results: mx.recipient.example; spf=pass smtp.mailfrom=mail.gardenweekly.example; dkim=pass header.d=gardenweekly.example; dmarc=pass header.from=gardenweekly.example
+Received: from mail.gardenweekly.example (mail.gardenweekly.example [198.51.100.20]) by mx.recipient.example with ESMTPS id 4f1a; Mon, 23 Nov 2026 09:00:00 +0000
+From: Garden Weekly <newsletter@gardenweekly.example>
+To: reader@recipient.example
+Subject: This week: five reads on winter vegetables
+Date: Mon, 23 Nov 2026 09:00:00 +0000
+Message-ID: <issue-482@gardenweekly.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Hi there,
+
+This week we look at kale, leeks and the best cover crops for clay soil.
+
+Read online: https://www.gardenweekly.example/issues/482
+Unsubscribe: https://www.gardenweekly.example/unsubscribe?u=7c1
+
+--b1
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Hi there,</p>
+<p>This week we look at kale, leeks and the best cover crops for clay soil.</p>
+<p><a href="https://www.gardenweekly.example/issues/482">Read this issue online</a></p>
+<p><a href="https://www.gardenweekly.example/unsubscribe?u=7c1">Unsubscribe</a></p>
+</body></html>
+--b1--

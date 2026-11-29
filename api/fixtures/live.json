@@ -1,0 +1,22 @@
+{
+  "_note": "Recorded lookup results used when DEMO_MODE=true. All domains and IPs are fictional or reserved for documentation.",
+  "domain_age_days": {
+    "gardenweekly.example": 4012,
+    "colleague-corp.example": 5120,
+    "paypa1-secure.com": 6,
+    "mailbox-notices.top": 12,
+    "parcel-track-update.xyz": 9,
+    "northwind-supplies.example": 2890
+  },
+  "mx": {
+    "gardenweekly.example": true,
+    "colleague-corp.example": true,
+    "paypa1-secure.com": true,
+    "mailbox-notices.top": true,
+    "parcel-track-update.xyz": false,
+    "northwind-supplies.example": true
+  },
+  "listed_hosts": [
+    "203.0.113.45"
+  ]
+}

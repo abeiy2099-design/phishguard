@@ -6,9 +6,14 @@ from fastapi.responses import JSONResponse
 from app.auth import CSRF_COOKIE
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# a 5 MB email as JSON, plus escaping headroom
+MAX_BODY_BYTES = 12 * 1024 * 1024
 
 
 async def csrf_and_headers(request: Request, call_next):
+    length = request.headers.get("content-length")
+    if length and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+        return JSONResponse({"detail": "Request too large"}, status_code=413)
     # double-submit: unsafe requests must echo the pg_csrf cookie in X-CSRF-Token
     if request.method not in SAFE_METHODS:
         cookie = request.cookies.get(CSRF_COOKIE, "")

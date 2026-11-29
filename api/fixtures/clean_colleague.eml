@@ -1,0 +1,28 @@
+Return-Path: <dana@colleague-corp.example>
+Authentication-Results: mx.colleague-corp.example; spf=pass smtp.mailfrom=colleague-corp.example; dkim=pass header.d=colleague-corp.example; dmarc=pass header.from=colleague-corp.example
+Received: from mail.colleague-corp.example (mail.colleague-corp.example [198.51.100.7]) by mx.colleague-corp.example; Tue, 24 Nov 2026 14:12:00 +0000
+From: Dana Okafor <dana@colleague-corp.example>
+To: sam@colleague-corp.example
+Subject: Q4 report draft
+Date: Tue, 24 Nov 2026 14:12:00 +0000
+Message-ID: <q4-draft-1@colleague-corp.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="m1"
+
+--m1
+Content-Type: text/plain; charset=utf-8
+
+Hi Sam,
+
+Draft attached. Could you look over the numbers in section 3 before Friday's meeting?
+
+Thanks,
+Dana
+
+--m1
+Content-Type: application/pdf; name="Q4-report-draft.pdf"
+Content-Disposition: attachment; filename="Q4-report-draft.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgcGxhY2Vob2xkZXIgZml4dHVyZSwgbm90IGEgcmVhbCByZXBvcnQ=
+--m1--

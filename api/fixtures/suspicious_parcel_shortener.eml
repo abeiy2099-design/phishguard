@@ -1,0 +1,15 @@
+Return-Path: <notify@parcel-track-update.xyz>
+Authentication-Results: mx.recipient.example; spf=pass smtp.mailfrom=parcel-track-update.xyz; dkim=pass header.d=parcel-track-update.xyz; dmarc=pass header.from=parcel-track-update.xyz
+Received: from mail.parcel-track-update.xyz ([192.0.2.60]) by mx.recipient.example; Sat, 28 Nov 2026 16:20:00 +0000
+From: Parcel Tracking <notify@parcel-track-update.xyz>
+To: reader@recipient.example
+Subject: Your parcel is waiting for delivery
+Date: Sat, 28 Nov 2026 16:20:00 +0000
+Message-ID: <p55@parcel-track-update.xyz>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>We tried to deliver your parcel today but nobody was home.</p>
+<p><a href="https://bit.ly/3pXq9Zr">Choose a new delivery time</a></p>
+</body></html>

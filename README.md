@@ -37,6 +37,7 @@ The API tests create and drop their own `<db>_test` database; your data is not t
 |------|------|
 | `api/` | FastAPI app, Alembic migrations, ARQ worker (same image) |
 | `web/` | Next.js analyst console (http://127.0.0.1:3000) |
+| `api/fixtures/` | Synthetic emails and recorded lookups used by tests and demo mode |
 | `docs/` | Plan and design notes |
 
 ## License

@@ -2,6 +2,10 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
+from sqlalchemy import select
+from sqlalchemy.orm import undefer
+
+from app.analysis import engine
 from app.config import get_settings
 from app.db import SessionLocal
 from app.logs import setup_logging
@@ -11,18 +15,24 @@ from app.queue import redis_settings
 log = logging.getLogger("phishguard.worker")
 
 
-async def ping(ctx: dict, analysis_id: str) -> None:
-    """No-op job proving the API -> Redis -> worker -> Postgres round trip."""
+async def analyze(ctx: dict, analysis_id: str) -> None:
     async with SessionLocal() as db:
-        analysis = await db.get(Analysis, uuid.UUID(analysis_id))
-        if analysis is None:
-            log.warning("ping: analysis %s not found", analysis_id)
+        a = await db.scalar(select(Analysis).options(undefer(Analysis.raw_message)).where(Analysis.id == uuid.UUID(analysis_id)))
+        if a is None:
+            log.warning("analyze: %s not found", analysis_id)
             return
-        analysis.status = "done"
-        analysis.result = {"pong": True, "job_id": ctx["job_id"]}
-        analysis.finished_at = datetime.now(timezone.utc)
+        a.status = "running"
         await db.commit()
-    log.info("ping done for %s", analysis_id)
+        try:
+            result = await engine.analyze(a.raw_message, get_settings())
+        except Exception:
+            log.exception("analyze failed for %s", analysis_id)
+            a.status, a.error = "failed", "The analysis failed. Try again, or check that this is a complete email."
+        else:
+            a.status, a.result, a.score, a.level = "done", result, result["score"], result["level"]
+        a.finished_at = datetime.now(timezone.utc)
+        await db.commit()
+    log.info("analyze %s -> %s", analysis_id, a.status)
 
 
 async def startup(ctx: dict) -> None:
@@ -31,6 +41,7 @@ async def startup(ctx: dict) -> None:
 
 
 class WorkerSettings:
-    functions = [ping]
+    functions = [analyze]
     on_startup = startup
     redis_settings = redis_settings
+    max_tries = 1  # a failed analysis is recorded on the row; retrying the same input won't help

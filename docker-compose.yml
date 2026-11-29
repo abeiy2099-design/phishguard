@@ -4,6 +4,7 @@ x-app-env: &app-env
   DEMO_MODE: ${DEMO_MODE:-true}
   RETENTION_DAYS: ${RETENTION_DAYS:-90}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
   # the app refuses to start with this default unless ENV is development
   SECRET_KEY: ${SECRET_KEY:-dev-insecure-secret-key-change-me}
   SESSION_HOURS: ${SESSION_HOURS:-12}

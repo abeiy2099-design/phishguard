@@ -1,0 +1,27 @@
+Return-Path: <it-desk@mailbox-notices.top>
+Authentication-Results: mx.recipient.example; spf=pass smtp.mailfrom=mailbox-notices.top; dkim=none; dmarc=none
+Received: from mailbox-notices.top ([192.0.2.14]) by mx.recipient.example; Thu, 26 Nov 2026 07:05:00 +0000
+From: "admin@microsoft.com" <it-desk@mailbox-notices.top>
+Reply-To: recovery@helpdesk-replies.example
+To: reader@recipient.example
+Subject: Your mailbox is almost full
+Date: Thu, 26 Nov 2026 07:05:00 +0000
+Message-ID: <q7@mailbox-notices.top>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b2"
+
+--b2
+Content-Type: text/plain; charset=utf-8
+
+Microsoft 365: your mailbox is 98% full and your password expires today.
+Sign in to upgrade storage immediately: http://203.0.113.45/owa/login.php
+
+--b2
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p><b>Microsoft 365</b></p>
+<p>Your mailbox is 98% full and your password expires today. Sign in to upgrade storage immediately or new mail will be rejected.</p>
+<p><a href="http://203.0.113.45/owa/login.php">Upgrade storage</a></p>
+</body></html>
+--b2--
