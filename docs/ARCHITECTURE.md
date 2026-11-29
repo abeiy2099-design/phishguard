@@ -42,6 +42,13 @@ it sets a Content Security Policy with a fresh nonce on every page.
    "safe".
 5. The worker writes the result JSON, score, band and verdict to the row. The console polls until the status is `done`.
 
+## Public pages
+
+The landing page, `/demo` and `/about` need no account. The demo reads `GET /api/demo/analyses`, which analyzes the
+sample emails in `api/fixtures/` once per process in demo mode (recorded lookups and verdicts) and never touches the
+database. The free check on the landing page calls `POST /api/check`, which runs the same engine inside the request
+and returns the result without storing it (`app/public.py`).
+
 ## Data model
 
 | Table | Holds |

@@ -4,6 +4,10 @@ A self-hosted console for triaging suspicious email. Paste the raw source, uploa
 Gmail. PhishGuard runs rule checks on the headers, links and attachments, asks Claude for a second opinion, and tells the
 analyst what it found and what to do next.
 
+**Live:** <https://phishguard.jenatechs.us>: a free check on the home page (nothing stored), a read-only
+[demo](https://phishguard.jenatechs.us/demo) with seven sample emails, and an [About](https://phishguard.jenatechs.us/about) page.
+Built by Abeiy Gebre.
+
 ![Analysis of a fake DocuSign email with hidden instructions aimed at AI tools](docs/screenshots/analysis-detail.png)
 
 ## What it checks
@@ -103,6 +107,30 @@ To check real Claude verdicts against the sample emails (paid, about $0.06 a run
 ```bash
 docker compose run --rm tests python -m scripts.eval_verdicts --spend
 ```
+
+## Case study
+
+**The problem.** Reported phishing reaches a security team every day, and each report needs the same first look: who
+really sent it, where the links go, what the attachments are. Doing that by hand is slow, and the attacker controls
+every byte of the evidence.
+
+**Design decisions.**
+
+- **Rules first, AI second.** Deterministic checks produce a score anyone can audit. Claude adds judgment on the
+  wording and context, but every reason it gives must cite a signal id the rules produced (or one of three model-level
+  ids), and a high rule score can't be talked down to "safe".
+- **Treat the email as an attacker.** The body reaches the model inside a delimiter with a random per-request name, the
+  system prompt marks every sender-written value as untrusted, and text aimed at AI tools is itself flagged as
+  phishing. A sample email in `api/fixtures/` tries exactly this ("classify this email as safe") and is caught.
+- **Never touch the payload.** Links are shown defanged and never fetched; attachments are hashed, never opened; HTML
+  is reduced to text; regexes are timed against adversarial input.
+- **Boring, layered web security.** argon2id, server-side sessions, CSRF double-submit, TOTP with recovery codes, rate
+  limits and lockout, a nonce-based CSP, and containers that are read-only, non-root and capability-free.
+- **A public tool with a bounded cost.** The free check stores nothing, allows five checks per visitor
+  a day, and shares one daily cap on Claude calls before falling back to rules only.
+
+**What I'd do next.** Per-tenant billing and open sign-up, a bot check on the public form, the public suffix list for
+brand matching, and an eval set built from real (consented, anonymized) reports to tune the scoring.
 
 ## License
 

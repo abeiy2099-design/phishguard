@@ -34,9 +34,14 @@ page lists what we protect, who we protect it from, and what is still open.
 | Gmail token theft | `gmail.readonly` only; refresh token Fernet-encrypted; access tokens never stored; OAuth state single-use and bound to the user; PKCE | `gmail.py` |
 | Secrets at rest | TOTP secrets and Gmail tokens encrypted with a key derived from `SECRET_KEY`; the app refuses to start in production with the default key | `security.py`, `config.py` |
 | Runaway AI spend | Verdicts cached per message for 7 days; per-user daily limit; the eval script needs `--spend` | `verdict.py`, `scripts/` |
+| Abuse of the free public check | No account needed, so: 1 MB cap, 5 checks per visitor IP per day, one shared daily cap on Claude calls (30) after which it falls back to rules only, CSRF token still required | `public.py` |
+| Visitors' emails retained | The free check runs in memory: no database row, no verdict cache, no message content in logs; the only state is a 24-hour per-IP counter | `public.py`, `test_public.py` |
 | Container escape impact | App containers run as non-root with a read-only filesystem, no Linux capabilities and `no-new-privileges` | `docker-compose.yml` |
 
 ## Known gaps
+
+- **The free check is limited per IP address.** Someone with many addresses can run more checks. The shared AI cap
+  keeps the cost bounded either way; add a bot check (for example Cloudflare Turnstile) if it's abused.
 
 - **Login rate limit without a proxy.** The API sees the web container's address on every request. With the default
   `TRUSTED_PROXY_HOPS=0`, the per-IP login limit is therefore shared by everyone, so an attacker can block logins for

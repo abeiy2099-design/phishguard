@@ -15,7 +15,7 @@ single `docker compose up`.
 | Part | Choice |
 |------|--------|
 | API | FastAPI (Python 3.11), SQLAlchemy 2 + Alembic |
-| Database | Postgres 16 in compose (exception to the shared-Supabase rule, approved) |
+| Database | Postgres 16 in compose (self-contained, so anyone can run it) |
 | Queue | Redis + ARQ worker |
 | Frontend | Next.js 15 (App Router) + Tailwind + shadcn/ui, dark analyst-console theme |
 | AI | Claude via the Anthropic SDK. Model comes from config; default `claude-sonnet-5-5` **(assumed)** |
@@ -26,7 +26,7 @@ single `docker compose up`.
 ## Ground rules for every phase
 
 - Local git commits only, at least one per phase, in the `[type](scope): description` format. No GitHub repo and no push.
-- Nothing is deployed. Server 1 is never touched.
+- Nothing is deployed during the build phases.
 - `DEMO_MODE=true` turns off every live network lookup (DNS, WHOIS, feeds, Claude) and serves recorded fixtures,
   so anyone can clone and run the repo without API keys.
 - Email content is untrusted input everywhere: never rendered as HTML, never executed, attachments never opened.
@@ -96,7 +96,7 @@ single `docker compose up`.
    with a signal breakdown, header chain, defanged URLs and Claude's reasons.
 2. Gmail: OAuth with the read-only scope, pick a message and analyze it. Tests use mocks only, with no live Google account needed.
 3. Data rights: export my data (JSON) and delete my account and analyses. Retention setting, default 90 days **(assumed)**.
-4. Legal pages built from `C:\JenaTechs\_shared\legal\` at `/legal/privacy|terms|refunds|cookies`, footer links,
+4. Legal pages adapted from the operator's master legal set at `/legal/privacy|terms|refunds|cookies`, footer links,
    consent line under sign-up. Essential cookies only, so no banner.
 5. ui-ux-pro-max checklist: 4.5:1 contrast, 44px targets, no horizontal scroll at 375px, reduced motion.
 

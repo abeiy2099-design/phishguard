@@ -1,4 +1,4 @@
-// Adapted from the JENA master legal set (C:\JenaTechs\_shared\legal, lawyer review pending) for what PhishGuard
+// Adapted from the JENA master legal set (lawyer review pending) for what PhishGuard
 // really does: no payments, no marketing, no analytics, essential cookies only. Edit the master first when rules change.
 import { OPERATOR as O } from "@/lib/operator";
 
