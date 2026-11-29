@@ -1,0 +1,58 @@
+x-app-env: &app-env
+  ENV: ${ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DEMO_MODE: ${DEMO_MODE:-true}
+  RETENTION_DAYS: ${RETENTION_DAYS:-90}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-phishguard}:${POSTGRES_PASSWORD:-phishguard}@db:5432/${POSTGRES_DB:-phishguard}
+  REDIS_URL: redis://redis:6379/0
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-phishguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phishguard}
+      POSTGRES_DB: ${POSTGRES_DB:-phishguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    environment: *app-env
+    # migrations run here only, so the worker never races them
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: ./api
+    environment: *app-env
+    command: ["arq", "app.worker.WorkerSettings"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

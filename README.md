@@ -1,0 +1,31 @@
+# PhishGuard
+
+Self-hosted phishing email analysis. Submit a suspicious email, get rule-based signals plus a Claude verdict
+that explains which signals it relied on.
+
+> Work in progress. See [docs/PLAN.md](docs/PLAN.md) for the build plan.
+
+## Run it locally
+
+Requires Docker with Compose.
+
+```bash
+cp .env.example .env      # then set POSTGRES_PASSWORD
+docker compose up --build
+```
+
+- API: http://127.0.0.1:8000/healthz
+- API docs (development only): http://127.0.0.1:8000/docs
+
+With `DEMO_MODE=true` (the default) nothing calls the internet or Claude, so no API keys are needed.
+
+## Layout
+
+| Path | What |
+|------|------|
+| `api/` | FastAPI app, Alembic migrations, ARQ worker (same image) |
+| `docs/` | Plan and design notes |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
