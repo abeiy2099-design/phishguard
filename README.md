@@ -20,6 +20,17 @@ docker compose up --build
 
 With `DEMO_MODE=true` (the default) nothing calls the internet or Claude, so no API keys are needed.
 
+## Tests
+
+With the stack running:
+
+```bash
+docker compose run --rm api sh -c "pip install --user -q --no-warn-script-location -r requirements-dev.txt && python -m pytest"
+node web/scripts/smoke.mjs
+```
+
+The API tests create and drop their own `<db>_test` database; your data is not touched.
+
 ## Layout
 
 | Path | What |

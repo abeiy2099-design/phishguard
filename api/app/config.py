@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     @property
     def is_dev(self) -> bool:
-        return self.env == "development"
+        return self.env in ("development", "test")
 
 
 @lru_cache
