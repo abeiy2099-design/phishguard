@@ -1,0 +1,43 @@
+# Production override. Run from the repository root:
+#   docker compose -f docker-compose.yml -f deploy/compose.prod.yml up -d --build
+# Caddy terminates TLS (automatic Let's Encrypt certificates) and is the only container with public ports.
+services:
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      ENV: production
+      # Caddy replaces X-Forwarded-For with the real client IP; Next.js passes it through unchanged
+      TRUSTED_PROXY_HOPS: "1"
+  worker:
+    restart: unless-stopped
+    environment:
+      ENV: production
+      TRUSTED_PROXY_HOPS: "1"
+  web:
+    restart: unless-stopped
+    ports: !reset []
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, for example phishguard.example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      web: { condition: service_started }
+
+volumes:
+  caddy_data:
+  caddy_config:

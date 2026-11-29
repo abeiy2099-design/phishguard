@@ -183,7 +183,7 @@ export function AnalysisDetail() {
             </dl>
             {r.received.length > 0 && (
               <details className="mt-3 text-sm">
-                <summary className="min-h-11 cursor-pointer content-center text-muted-foreground hover:text-foreground">Received chain ({r.received.length} hops)</summary>
+                <summary className="min-h-11 cursor-pointer content-center text-muted-foreground hover:text-foreground">Received chain ({r.received.length} {r.received.length === 1 ? "hop" : "hops"})</summary>
                 <ol className="mt-2 grid list-decimal gap-1 pl-6 font-mono text-xs break-all text-muted-foreground">
                   {r.received.map((h, i) => <li key={i}>{h}</li>)}
                 </ol>

@@ -156,3 +156,23 @@ def test_ai_instruction_text_is_flagged():
 ])
 def test_ordinary_mentions_of_ai_are_not_flagged(body):
     assert s.check_ai_instructions(mk(body=body)) == []
+
+
+# ---------- regexes on hostile input stay fast (no catastrophic backtracking) ----------
+
+def test_regexes_are_linear_on_adversarial_input():
+    import re
+    import time
+
+    from app.analysis import data, parse
+
+    cases = [
+        (s.DOMAIN_IN_TEXT.match, "a." * 50_000 + "!"),
+        (s.DOMAIN_IN_TEXT.match, ("a-" * 30_000) + "." + "b" * 30_000 + "1"),
+        (parse.URL_RE.findall, "http://" + "a" * 200_000),
+        (s.EMAIL_IN_TEXT.search, "a" * 100_000 + "@" + "b." * 50_000),
+    ] + [(lambda text, p=p: re.search(p, text, re.IGNORECASE), "ignore " + " " * 100_000 + "x") for p in data.AI_INSTRUCTION_PATTERNS]
+    for fn, text in cases:
+        start = time.perf_counter()
+        fn(text)
+        assert time.perf_counter() - start < 0.5
