@@ -26,7 +26,7 @@ Current state of the build. Plan: [docs/PLAN.md](docs/PLAN.md).
   no capabilities, `tests` compose service, public-route and regex-timing tests (135 API tests), docs (architecture,
   threat model, adding a check, Ubuntu + Caddy deploy guide), `deploy/compose.prod.yml`, demo seed command, README
   with screenshots. A fresh clone with no `.env` builds, runs, seeds and passes all tests. Tagged `v0.1.0` locally.
-- **Deployed** (2026-11-29) to Server 1 at https://phishguard.jenatechs.us for internal business use (no pricing; subscriptions later). `/opt/phishguard`, `deploy/compose.nginx.yml` behind the existing nginx (web on 127.0.0.1:3100), certbot TLS, images built locally and loaded over SSH. DEMO_MODE=false; no Anthropic key yet, so verdicts are rules-only. No nightly backup cron yet. Details in `C:\JenaTechs\MASTER.md` deploy log.
+- **Deployed** (2026-11-29) to Server 1 at https://phishguard.jenatechs.us for internal business use (no pricing; subscriptions later). `/opt/phishguard`, `deploy/compose.nginx.yml` behind the existing nginx (web on 127.0.0.1:3100), certbot TLS, images built locally and loaded over SSH. DEMO_MODE=false; no Anthropic key yet, so verdicts are rules-only. Nightly backup: `/etc/cron.d/phishguard-backup`, 02:15 UTC, `/var/backups/phishguard` (700), kept 14 days. Details in `C:\JenaTechs\MASTER.md` deploy log.
 - **Next:** nothing planned. Not pushed or deployed. Open choices: GitHub repo, demo deployment, the parcel fixture's
   expected verdict, the default model.
 
