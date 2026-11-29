@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = new Set(["/login", "/register"]);
+const PUBLIC = new Set(["/", "/about", "/demo", "/login", "/register"]);
 const dev = process.env.NODE_ENV !== "production";
 
 function contentSecurityPolicy(nonce: string): string {
@@ -22,9 +22,9 @@ function contentSecurityPolicy(nonce: string): string {
 // Sign-in gate (cookie presence only; the API validates the session on every call) and per-request CSP nonce.
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (!(PUBLIC.has(pathname) || pathname.startsWith("/legal/") || req.cookies.has("pg_session"))) {
+  if (!(PUBLIC.has(pathname) || pathname.startsWith("/legal/") || pathname.startsWith("/demo/") || req.cookies.has("pg_session"))) {
     const url = new URL("/login", req.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname + search);
+    url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
 
@@ -39,5 +39,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|screenshots/).*)"],
 };

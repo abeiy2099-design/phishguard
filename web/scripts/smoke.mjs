@@ -16,4 +16,14 @@ const health = await fetch(`${base}/api/health`);
 assert.equal(health.status, 200, "/api/health should proxy to the API");
 assert.equal((await health.json()).status, "ok");
 
+for (const [path, text] of [["/", /Is this email trying to phish you/], ["/demo", /Sample analyses/], ["/about", /How it works/]]) {
+  const page = await fetch(`${base}${path}`, { redirect: "manual" });
+  assert.equal(page.status, 200, `${path} should be public`);
+  assert.match(await page.text(), text);
+}
+
+const demo = await fetch(`${base}/api/demo/analyses`);
+assert.equal(demo.status, 200, "demo samples should be public");
+assert.equal((await demo.json()).length, 7);
+
 console.log(`smoke ok: ${base}`);

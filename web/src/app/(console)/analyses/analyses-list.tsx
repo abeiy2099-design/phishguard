@@ -13,8 +13,9 @@ const SOURCE = { paste: { label: "Pasted", icon: Paperclip }, upload: { label: "
 
 const pending = (rows: AnalysisSummary[]) => rows.some((a) => a.status === "queued" || a.status === "running");
 
-export function AnalysesList() {
-  const { data, error } = usePoll(() => api<AnalysisSummary[]>("/analyses?limit=100"), pending);
+/** `source`/`base` let the public demo reuse this list with its read-only samples. */
+export function AnalysesList({ source = "/analyses?limit=100", base = "/analyses" }: { source?: string; base?: string }) {
+  const { data, error } = usePoll(() => api<AnalysisSummary[]>(source), pending);
 
   if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -40,7 +41,7 @@ export function AnalysesList() {
       <ul className="grid gap-2 md:hidden">
         {data.map((a) => (
           <li key={a.id}>
-            <Link href={`/analyses/${a.id}`} className="block rounded-lg border border-border bg-card p-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <Link href={`${base}/${a.id}`} className="block rounded-lg border border-border bg-card p-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               <div className="flex items-start justify-between gap-2">
                 <p className="line-clamp-2 text-sm font-medium break-words">{a.subject || "(no subject)"}</p>
                 <VerdictBadge verdict={a.verdict} status={a.status} />
@@ -73,7 +74,7 @@ export function AnalysesList() {
                 <tr key={a.id} className="border-t border-border hover:bg-accent/60">
                   <td className="px-3 py-2"><VerdictBadge verdict={a.verdict} status={a.status} /></td>
                   <td className="max-w-80 px-3 py-2">
-                    <Link href={`/analyses/${a.id}`} className="line-clamp-1 font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">
+                    <Link href={`${base}/${a.id}`} className="line-clamp-1 font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">
                       {a.subject || "(no subject)"}
                     </Link>
                   </td>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CREATOR } from "@/lib/creator";
 import { OPERATOR } from "@/lib/operator";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,13 @@ export function SiteFooter({ className }: { className?: string }) {
         ))}
       </nav>
       <p>
+        Built by{" "}
+        <Link href="/about" className="underline-offset-4 hover:text-foreground hover:underline">
+          {CREATOR.name}
+        </Link>
+        , {CREATOR.title}
+      </p>
+      <p className="mt-1">
         {OPERATOR.name} · {OPERATOR.location}
       </p>
     </footer>

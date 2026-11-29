@@ -22,12 +22,16 @@ This policy explains what personal data ${O.name} ("${O.shortName}," "we," "us")
 - The full raw source of every email you paste, upload or import: headers, body, links and attachments. These emails usually contain personal data about the people who sent and received them, so only submit emails you're allowed to share.
 - The results of each analysis: the checks that fired, the score and the verdict.
 
+**The free check on the home page.**
+- You can check one email at a time without an account. We analyze it in memory and send the result back to your browser. We don't save the email or the result.
+- To limit each visitor to five free checks a day, we keep a counter tied to your IP address for 24 hours.
+
 **If you connect Gmail.**
 - Your Gmail address and a read-only access token from Google, stored encrypted.
 - PhishGuard reads the subject, sender and date of recent messages to show you a list, and reads a full message only when you choose it for analysis.
 
 **Information collected automatically.**
-- Your IP address, held for up to an hour to limit repeated sign-in attempts.
+- Your IP address, held for up to an hour to limit repeated sign-in attempts, and for 24 hours to count free checks.
 - Basic technical data in server logs (IP address, browser type, pages visited and the time of each visit), used to keep the service secure and working.
 - Cookies. See our [Cookie Policy](/legal/cookies).
 
@@ -62,6 +66,7 @@ We share personal data only with:
 ## How long we keep it
 
 - Submitted emails and their results: 90 days, then deleted automatically. You can delete any of them sooner.
+- Free checks: not stored. The daily counter holds only your IP address and a number, and expires after 24 hours.
 - Your account: while it's open. When you delete your account in Settings, we delete it right away, along with every analysis and your Gmail connection.
 - Sign-in sessions end when you sign out or after 12 hours.
 - Server logs: a short time, normally no more than 90 days.
@@ -105,11 +110,11 @@ These terms are an agreement between you and ${O.name} ("${O.shortName}," "we," 
 
 ## 1. Who can use it
 
-You must be at least 18 and able to enter a contract. Accounts are by invitation from an administrator of this service. Give us true account details and keep them up to date. You are responsible for your password and for everything that happens under your account. Tell us right away at [${O.email}](mailto:${O.email}) if you think someone else has used it.
+You must be at least 18 and able to enter a contract. Accounts are by invitation from an administrator of this service. The free check and the demo on this website can be used without an account, and these terms apply to them too. Give us true account details and keep them up to date. You are responsible for your password and for everything that happens under your account. Tell us right away at [${O.email}](mailto:${O.email}) if you think someone else has used it.
 
 ## 2. Price
 
-The Service is free. There are no paid plans, and we never ask for payment details. If we add paid plans, we will update these terms and our Refund Policy and tell account holders before anyone is charged.
+The Service, including the free check, is free. There are no paid plans, and we never ask for payment details. If we add paid plans, we will update these terms and our Refund Policy and tell account holders before anyone is charged.
 
 ## 3. Acceptable use
 

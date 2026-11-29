@@ -5,6 +5,8 @@ const API = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // a public check with live lookups and a Claude verdict can take longer than the 30 s default
+  experimental: { proxyTimeout: 120_000 },
   async rewrites() {
     return [
       { source: "/api/health", destination: `${API}/healthz` },
