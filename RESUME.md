@@ -28,6 +28,7 @@ Current state of the build. Plan: [docs/PLAN.md](docs/PLAN.md).
   with screenshots. A fresh clone with no `.env` builds, runs, seeds and passes all tests. Tagged `v0.1.0` locally.
 - **Deployed** (2026-11-29) at https://phishguard.jenatechs.us on a single VPS behind the existing nginx (`deploy/compose.nginx.yml`, certbot TLS), images built locally and loaded over SSH. Nightly `pg_dump`, kept 14 days.
 - **Phase 7 (public face): done** (2026-11-29). Landing page with a free check (in memory only, 5 per visitor per day, 30 Claude calls a day shared), read-only demo of the 7 samples, About page, footer credit, privacy and terms updated. 143 API tests.
+- **Phase 8 (detection depth): done** (2026-11-29, v0.3.1). Prompted by a header that PhishGuard called safe while VirusTotal and MXToolbox said suspicious. SPF/DKIM/DMARC also from Received-SPF and ARC (gaps only), DKIM alignment, originating IP from the Received chain, header anomalies (missing, future date, bulk mailer, Message-ID domain, headers only), DNS blocklists (Spamhaus ZEN/DBL queried at their own nameservers, SpamCop via resolver), "safe" only with a low score and no medium/high signal, "What we checked" table. 181 API tests.
 - **Next:** nothing planned. Not pushed or deployed. Open choices: GitHub repo, demo deployment, the parcel fixture's
   expected verdict, the default model.
 
