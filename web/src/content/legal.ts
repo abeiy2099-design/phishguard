@@ -58,7 +58,7 @@ When AI verdicts are turned on, PhishGuard sends the text of a submitted email, 
 We do not sell your personal data, and we do not share it with advertisers for targeted advertising.
 
 We share personal data only with:
-- **Service providers** who run parts of the service for us, and only for that purpose: our hosting provider; Anthropic, for AI verdicts when they're turned on; RDAP lookup services such as rdap.org and DNS resolvers, which receive the domain names found in a submitted email (not the email itself) so we can check how old a domain is and whether it receives mail; abuse.ch, which receives the host names of links in a submitted email when the URLhaus check is turned on; and Google, when you connect Gmail.
+- **Service providers** who run parts of the service for us, and only for that purpose: our hosting provider; Anthropic, for AI verdicts when they're turned on; RDAP lookup services such as rdap.org and DNS resolvers, which receive the domain names found in a submitted email (not the email itself) so we can check how old a domain is and whether it receives mail; the DNS blocklists run by Spamhaus and SpamCop, which receive the domain names and the sending server's IP address found in a submitted email (not the email itself) so we can check them for spam and abuse listings; abuse.ch, which receives the host names of links in a submitted email when the URLhaus check is turned on; and Google, when you connect Gmail.
 - **Authorities**, when the law requires it or to protect the rights, safety or property of our users, ${O.shortName} or others.
 - **A buyer or successor**, if ${O.shortName} is merged or sold. This policy would continue to protect your data.
 - **Anyone else you tell us to.**

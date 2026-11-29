@@ -47,13 +47,19 @@ def test_reply_to_freemail():
 If the new signal fires on any fixture in `api/fixtures/`, update the expected sets in `test_engine.py` and, if you
 want the demo verdicts to mention it, `fixtures/verdicts.json`.
 
-## 4. Let Claude cite it
+## 4. Show it in the check table
+
+`api/app/analysis/checklist.py` builds the "What we checked" rows from signal id prefixes (`auth.`, `header.`,
+`sender.`, `domain.`, `url.`, `attach.`, `lang.`, `rep.`, `live.`). A new signal under an existing prefix shows up
+automatically; a new prefix needs a row there.
+
+## 5. Let Claude cite it
 
 Nothing to do: Claude receives every signal that fired, and reasons may cite any of them by id. If the check needs
 the model to know something special, keep it in the signal's `detail` text, not in the system prompt (changing the
 prompt changes the cache key and the eval baseline).
 
-## 5. Run the suite
+## 6. Run the suite
 
 ```bash
 docker compose run --rm tests

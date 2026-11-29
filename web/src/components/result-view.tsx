@@ -1,9 +1,19 @@
 "use client";
 
-import { Bot, ShieldAlert } from "lucide-react";
+import { Bot, CircleCheck, CircleDashed, CircleMinus, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
 import { SeverityLabel } from "@/components/verdict-badge";
 import { defangHost, defangText, defangUrl, formatBytes } from "@/lib/format";
 import type { AiSection, AnalysisResult } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+// always icon + word, never color alone
+const CHECK_STATUS = {
+  pass: { label: "Passed", icon: CircleCheck, cls: "text-verdict-safe" },
+  warn: { label: "Warning", icon: TriangleAlert, cls: "text-verdict-suspicious" },
+  fail: { label: "Failed", icon: OctagonAlert, cls: "text-verdict-phishing" },
+  unavailable: { label: "Not available", icon: CircleDashed, cls: "text-muted-foreground" },
+  none: { label: "Nothing to check", icon: CircleMinus, cls: "text-muted-foreground" },
+} as const;
 
 // evidence from these checks quotes domains and links; show them defanged
 const DEFANG_PREFIXES = ["url.", "domain.", "sender.", "feed.", "live."];
@@ -87,6 +97,27 @@ export function ResultView({ result: r, aiNotes }: { result: AnalysisResult; aiN
       {r.ai && (
         <Section title="Verdict">
           <AiPanel ai={r.ai} result={r} notes={aiNotes} />
+        </Section>
+      )}
+
+      {r.checks && r.checks.length > 0 && (
+        <Section title="What we checked">
+          <ul className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
+            {r.checks.map((c) => {
+              const S = CHECK_STATUS[c.status];
+              return (
+                <li key={c.id} className="flex items-start gap-2.5 bg-card p-3 text-sm sm:last:odd:col-span-2">
+                  <S.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", S.cls)} />
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {c.label} <span className={cn("text-xs font-normal", S.cls)}>· {S.label}</span>
+                    </p>
+                    <p className="text-xs break-words text-muted-foreground">{c.detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </Section>
       )}
 

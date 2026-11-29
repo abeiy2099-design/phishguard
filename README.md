@@ -21,11 +21,16 @@ Built by Abeiy Gebre.
 - **Language**: pressure to act fast, requests for passwords or payment details, and hidden text aimed at AI tools.
 - **Attachments**: executables, macro documents, disguised file types (`invoice.pdf.html`), archives. Recorded by name
   and hash only, never opened.
-- **Live lookups**: how old each domain is (RDAP) and whether the sender's domain receives mail, plus an optional
-  URLhaus threat-list check.
+- **Header forensics**: SPF, DKIM and DMARC from Authentication-Results, Received-SPF and ARC; DKIM alignment with
+  the From domain; the originating IP traced through the Received chain; missing or future-dated headers; bulk-mailing
+  scripts such as PHPMailer.
+- **Live lookups**: how old each domain is (RDAP), whether the sender's domain receives mail, the sending IP on
+  Spamhaus ZEN and SpamCop, domains on the Spamhaus DBL, plus an optional URLhaus threat-list check.
 
-Each check adds points toward a 0-100 score. Claude then weighs the signals and the message text, and each reason it
-gives must point to a real signal. If the rules say high risk and Claude says safe, the result is held at "suspicious".
+Each check adds points toward a 0-100 score, and every result shows a "What we checked" table (passed, warning, failed,
+not available). "Looks safe" needs a low score *and* no medium or high warning, so a failed SPF, DKIM or DMARC check is
+never safe. Claude then weighs the signals and the message text, and each reason it gives must point to a real signal.
+If the rules found warning signs and Claude says safe, the result is held at "suspicious".
 
 | Analyses | Phone |
 |----------|-------|

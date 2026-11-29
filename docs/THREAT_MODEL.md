@@ -40,6 +40,11 @@ page lists what we protect, who we protect it from, and what is still open.
 
 ## Known gaps
 
+- **DNS blocklists depend on the resolver.** Spamhaus refuses queries from large public resolvers; those answers show
+  as "not available", never as clean. Their free tier is for low-volume, non-commercial use: a paid version needs
+  Spamhaus DQS (a free key for low volume, paid above that).
+- **The originating IP is read from the Received chain as written.** Hops below the receiving server can be forged.
+  It's used only for blocklist lookups.
 - **The free check is limited per IP address.** Someone with many addresses can run more checks. The shared AI cap
   keeps the cost bounded either way; add a bot check (for example Cloudflare Turnstile) if it's abused.
 

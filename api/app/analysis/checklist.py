@@ -20,6 +20,7 @@ def _from_signals(signals: list[dict], prefixes: tuple[str, ...], ok: str) -> tu
 
 def build(p: ParsedEmail, signals: list[dict], facts: dict) -> list[dict]:
     ids = {s["id"] for s in signals}
+    skipped = "Not checked in demo mode." if facts.get("source") == "recorded" else None
     auth = auth_status(p)
     rows = []
 
@@ -46,7 +47,7 @@ def build(p: ParsedEmail, signals: list[dict], facts: dict) -> list[dict]:
         checked = [z for z, s in zones.items() if s is not None]
         status = "fail" if listed else "pass" if checked else "unavailable"
         detail = (f"{ip} is listed on {', '.join(listed)}." if listed
-                  else f"{ip} is not on {', '.join(checked)}." if checked else f"Blocklists didn't answer for {ip}.")
+                  else f"{ip} is not on {', '.join(checked)}." if checked else skipped or f"Blocklists didn't answer for {ip}.")
         rows.append(_row("rep.ip", "Sending IP blocklists", status, detail))
 
     dom = facts.get("domain_blocklists") or {}
@@ -58,7 +59,7 @@ def build(p: ParsedEmail, signals: list[dict], facts: dict) -> list[dict]:
     elif any(a is not None for a in answers):
         rows.append(_row("rep.domain", "Domain blocklists", "pass", f"Not listed: {', '.join(dom)}."))
     else:
-        rows.append(_row("rep.domain", "Domain blocklists", "unavailable", "Blocklists didn't answer."))
+        rows.append(_row("rep.domain", "Domain blocklists", "unavailable", skipped or "Blocklists didn't answer."))
 
     ages = facts.get("domain_age_days") or {}
     if "live.new_domain" in ids:

@@ -1,6 +1,6 @@
 """Network lookups about a message: domain age (RDAP), MX records and DNS blocklists for the sending IP and domains.
 
-DEMO_MODE replaces them with values recorded in fixtures/live.json (blocklists: clean).
+DEMO_MODE replaces them with values recorded in fixtures/live.json; blocklists are skipped.
 """
 import asyncio
 import json
@@ -103,8 +103,9 @@ async def gather_facts(p: ParsedEmail, demo_mode: bool) -> dict:
             "domain_age_days": {d: rec["domain_age_days"].get(d) for d in domains},
             "sender_has_mx": rec["mx"].get(sender),
             "origin_ip": ip or None,
-            "ip_blocklists": {zone: "clean" for zone in IP_BLOCKLISTS} if ip else {},
-            "domain_blocklists": {d: {zone: "clean" for zone in DOMAIN_BLOCKLISTS} for d in domains},
+            # never claim a blocklist answer we didn't get
+            "ip_blocklists": {zone: None for zone in IP_BLOCKLISTS} if ip else {},
+            "domain_blocklists": {d: {zone: None for zone in DOMAIN_BLOCKLISTS} for d in domains},
         }
     async with httpx.AsyncClient(timeout=5, follow_redirects=True, headers={"Accept": "application/rdap+json"}) as client:
         ages = {d: await rdap_age_days(client, d) for d in domains}

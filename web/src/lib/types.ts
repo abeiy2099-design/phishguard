@@ -56,6 +56,7 @@ export interface AnalysisResult {
   received: string[];
   links: { href: string; text: string; host: string }[];
   attachments: { filename: string; content_type: string; size: number; sha256: string }[];
+  checks?: { id: string; label: string; status: "pass" | "warn" | "fail" | "unavailable" | "none"; detail: string }[];
   ai?: AiSection;
   final?: { verdict: Verdict; source: "ai" | "ai+rules" | "rules"; disagreement: boolean; note?: string };
 }
