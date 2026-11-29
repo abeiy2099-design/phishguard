@@ -5,6 +5,9 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import undefer
 
+from arq import cron
+
+from app.account import purge_expired
 from app.analysis import engine
 from app.config import get_settings
 from app.db import SessionLocal
@@ -42,8 +45,13 @@ async def startup(ctx: dict) -> None:
     logging.getLogger("arq").handlers.clear()  # arq adds its own plain handler; keep JSON only
 
 
+async def nightly_purge(ctx: dict) -> None:
+    log.info("retention purge: %s", await purge_expired())
+
+
 class WorkerSettings:
     functions = [analyze]
+    cron_jobs = [cron(nightly_purge, hour=3, minute=15, run_at_startup=False)]
     on_startup = startup
     redis_settings = redis_settings
     max_tries = 1  # a failed analysis is recorded on the row; retrying the same input won't help

@@ -75,3 +75,12 @@ class Analysis(Base):
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GmailAccount(Base):
+    __tablename__ = "gmail_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    google_email: Mapped[str] = mapped_column(String(320))
+    refresh_token: Mapped[str] = mapped_column(Text)  # Fernet-encrypted
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

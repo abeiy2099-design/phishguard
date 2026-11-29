@@ -6,10 +6,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.account import router as account_router
 from app.analyses import router as analyses_router
 from app.auth import admin_router, router as auth_router
 from app.config import get_settings
 from app.db import get_db
+from app.gmail import router as gmail_router
 from app.logs import setup_logging
 from app.middleware import csrf_and_headers
 from app.queue import open_pool
@@ -39,6 +41,8 @@ app.middleware("http")(csrf_and_headers)
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(analyses_router)
+app.include_router(account_router)
+app.include_router(gmail_router)
 
 
 @app.exception_handler(Exception)

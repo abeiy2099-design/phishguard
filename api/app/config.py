@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     # encrypts TOTP secrets at rest; must be set to a long random value outside development
     secret_key: str = DEV_SECRET_KEY
     session_hours: int = 12
+    # where people reach the web app; used for the Google OAuth redirect URI
+    public_base_url: str = "http://127.0.0.1:3000"
+    # Gmail import is off unless both are set (Google Cloud OAuth client, web application type)
+    google_client_id: str = ""
+    google_client_secret: str = ""
     # Reverse proxies in front of the web app that overwrite/append X-Forwarded-For (e.g. Caddy = 1).
     # Next.js passes the header through untouched, so 0 (ignore it) is the only safe value without one.
     trusted_proxy_hops: int = 0

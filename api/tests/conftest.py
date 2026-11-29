@@ -46,7 +46,7 @@ def test_database():
 
 @pytest.fixture(autouse=True)
 def clean_state():
-    sql("TRUNCATE users, invites, sessions, recovery_codes, analyses CASCADE")
+    sql("TRUNCATE users, invites, sessions, recovery_codes, analyses, gmail_accounts CASCADE")
     redis.Redis.from_url(os.environ["REDIS_URL"]).flushdb()
 
 
