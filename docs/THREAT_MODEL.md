@@ -34,6 +34,7 @@ page lists what we protect, who we protect it from, and what is still open.
 | Gmail token theft | `gmail.readonly` only; refresh token Fernet-encrypted; access tokens never stored; OAuth state single-use and bound to the user; PKCE | `gmail.py` |
 | Secrets at rest | TOTP secrets and Gmail tokens encrypted with a key derived from `SECRET_KEY`; the app refuses to start in production with the default key | `security.py`, `config.py` |
 | Runaway AI spend | Verdicts cached per message for 7 days; per-user daily limit; the eval script needs `--spend` | `verdict.py`, `scripts/` |
+| Abuse of the sender check | DNS and RDAP lookups only (no SMTP probing, the mailbox is never contacted), strict address/domain validation, 20 checks per visitor IP per day, CSRF token required, nothing stored | `public.py`, `analysis/sender.py` |
 | Abuse of the free public check | No account needed, so: 1 MB cap, 5 checks per visitor IP per day, one shared daily cap on Claude calls (30) after which it falls back to rules only, CSRF token still required | `public.py` |
 | Visitors' emails retained | The free check runs in memory: no database row, no verdict cache, no message content in logs; the only state is a 24-hour per-IP counter | `public.py`, `test_public.py` |
 | Container escape impact | App containers run as non-root with a read-only filesystem, no Linux capabilities and `no-new-privileges` | `docker-compose.yml` |

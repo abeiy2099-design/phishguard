@@ -38,6 +38,13 @@ export interface AiSection {
   cost_usd?: number | null;
 }
 
+export interface Check {
+  id: string;
+  label: string;
+  status: "pass" | "warn" | "fail" | "unavailable" | "none";
+  detail: string;
+}
+
 export interface AnalysisResult {
   score: number;
   level: "low" | "medium" | "high";
@@ -56,7 +63,7 @@ export interface AnalysisResult {
   received: string[];
   links: { href: string; text: string; host: string }[];
   attachments: { filename: string; content_type: string; size: number; sha256: string }[];
-  checks?: { id: string; label: string; status: "pass" | "warn" | "fail" | "unavailable" | "none"; detail: string }[];
+  checks?: Check[];
   ai?: AiSection;
   final?: { verdict: Verdict; source: "ai" | "ai+rules" | "rules"; disagreement: boolean; note?: string };
 }

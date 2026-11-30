@@ -13,13 +13,14 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import ratelimit
-from app.analysis import engine
+from app.analysis import engine, sender
 from app.analysis.parse import looks_like_email, parse_message
 from app.config import get_settings
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 MAX_CHECK_BYTES = 1024 * 1024
 CHECK_LIMIT, CHECK_WINDOW = 5, 24 * 3600
+SENDER_LIMIT = 20  # DNS lookups only, so cheaper than a full check; still capped to stay inside free blocklist use
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -88,3 +89,23 @@ async def check(body: CheckIn, request: Request) -> dict:
     for internal in ("request_id", "usage"):
         result["ai"].pop(internal, None)
     return {"id": str(uuid.uuid4()), "verdict": result["final"]["verdict"], "result": result, "remaining": remaining}
+
+
+class SenderIn(BaseModel):
+    address: str = Field(min_length=3, max_length=320)
+
+
+@router.post("/check/sender")
+async def check_sender(body: SenderIn, request: Request) -> dict:
+    """Rate a sender's domain from its address alone: DNS and blocklist lookups only, nothing stored, no AI."""
+    target = sender.parse_target(body.address)
+    if target is None:
+        raise HTTPException(422, "Enter an email address like name@example.com, or just the domain.")
+    redis = request.app.state.queue
+    key = f"rl:sender:{ratelimit.client_ip(request)}"
+    try:
+        await ratelimit.hit(redis, key, SENDER_LIMIT, CHECK_WINDOW)
+    except HTTPException:
+        raise HTTPException(429, f"You've used today's {SENDER_LIMIT} sender checks. Try again tomorrow.") from None
+    result = await sender.check(*target)
+    return {"id": str(uuid.uuid4()), **result, "remaining": max(0, SENDER_LIMIT - int(await redis.get(key) or 0))}

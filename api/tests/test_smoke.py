@@ -75,4 +75,5 @@ def test_only_the_expected_routes_are_public():
         "GET /api/demo/analyses",
         "GET /api/demo/analyses/{sample_id}",
         "POST /api/check",
+        "POST /api/check/sender",
     }

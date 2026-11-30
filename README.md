@@ -4,7 +4,8 @@ A self-hosted console for triaging suspicious email. Paste the raw source, uploa
 Gmail. PhishGuard runs rule checks on the headers, links and attachments, asks Claude for a second opinion, and tells the
 analyst what it found and what to do next.
 
-**Live:** <https://phishguard.jenatechs.us>: a free check on the home page (nothing stored), a read-only
+**Live:** <https://phishguard.jenatechs.us>: a free check on the home page (nothing stored), a sender check that rates a
+domain from its address alone (MX, SPF, DMARC, DKIM, age, Spamhaus DBL, lookalikes), a read-only
 [demo](https://phishguard.jenatechs.us/demo) with seven sample emails, and an [About](https://phishguard.jenatechs.us/about) page.
 Built by Abeiy Gebre.
 
@@ -132,7 +133,8 @@ every byte of the evidence.
 - **Boring, layered web security.** argon2id, server-side sessions, CSRF double-submit, TOTP with recovery codes, rate
   limits and lockout, a nonce-based CSP, and containers that are read-only, non-root and capability-free.
 - **A public tool with a bounded cost.** The free check stores nothing, allows five checks per visitor
-  a day, and shares one daily cap on Claude calls before falling back to rules only.
+  a day, and shares one daily cap on Claude calls before falling back to rules only. The sender check is
+  DNS-only, capped at twenty per visitor a day, and never contacts the mailbox.
 
 **What I'd do next.** Per-tenant billing and open sign-up, a bot check on the public form, the public suffix list for
 brand matching, and an eval set built from real (consented, anonymized) reports to tune the scoring.

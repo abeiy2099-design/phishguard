@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bot, ListChecks, ScanSearch } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { FreeCheck } from "./free-check";
+import { CheckTabs } from "./check-tabs";
 import { Reveal } from "./reveal";
 
 export const metadata: Metadata = {
@@ -39,10 +39,11 @@ export default function Home() {
           <h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance md:text-4xl">Is this email trying to phish you?</h1>
           <p className="max-w-2xl text-base text-muted-foreground">
             Paste the raw source of a suspicious email. PhishGuard checks the sender, the links and the attachments, asks
-            Claude for a second opinion, and tells you what to do next.
+            Claude for a second opinion, and tells you what to do next. Only have the sender&apos;s address? Check how
+            trustworthy its domain looks instead.
           </p>
         </Reveal>
-        <FreeCheck />
+        <CheckTabs />
         <details className="max-w-2xl text-sm text-muted-foreground">
           <summary className="min-h-11 cursor-pointer content-center hover:text-foreground">How do I get the raw source of an email?</summary>
           <ul className="mt-1 grid list-disc gap-1 pl-5">

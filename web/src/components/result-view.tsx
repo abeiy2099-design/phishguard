@@ -3,7 +3,7 @@
 import { Bot, CircleCheck, CircleDashed, CircleMinus, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
 import { SeverityLabel } from "@/components/verdict-badge";
 import { defangHost, defangText, defangUrl, formatBytes } from "@/lib/format";
-import type { AiSection, AnalysisResult } from "@/lib/types";
+import type { AiSection, AnalysisResult, Check } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 // always icon + word, never color alone
@@ -33,6 +33,28 @@ const AI_NOTE: Record<string, string> = {
   refused: "Claude declined to assess this email. The rule checks decided.",
   error: "Claude couldn't be reached. The rule checks decided.",
 };
+
+/** The pass/warn/fail grid, also used by the sender check. */
+export function CheckList({ checks }: { checks: Check[] }) {
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
+      {checks.map((c) => {
+        const S = CHECK_STATUS[c.status];
+        return (
+          <li key={c.id} className="flex items-start gap-2.5 bg-card p-3 text-sm sm:last:odd:col-span-2">
+            <S.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", S.cls)} />
+            <div className="min-w-0">
+              <p className="font-medium">
+                {c.label} <span className={cn("text-xs font-normal", S.cls)}>· {S.label}</span>
+              </p>
+              <p className="text-xs break-words text-muted-foreground">{c.detail}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -102,22 +124,7 @@ export function ResultView({ result: r, aiNotes }: { result: AnalysisResult; aiN
 
       {r.checks && r.checks.length > 0 && (
         <Section title="What we checked">
-          <ul className="grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
-            {r.checks.map((c) => {
-              const S = CHECK_STATUS[c.status];
-              return (
-                <li key={c.id} className="flex items-start gap-2.5 bg-card p-3 text-sm sm:last:odd:col-span-2">
-                  <S.icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", S.cls)} />
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {c.label} <span className={cn("text-xs font-normal", S.cls)}>· {S.label}</span>
-                    </p>
-                    <p className="text-xs break-words text-muted-foreground">{c.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <CheckList checks={r.checks} />
         </Section>
       )}
 
